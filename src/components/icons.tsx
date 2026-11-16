@@ -1,0 +1,80 @@
+/**
+ * Navigation icons. They are decorative: every icon is marked with
+ * `aria-hidden` and always travels next to a readable label.
+ */
+
+const base = {
+  width: 18,
+  height: 18,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
+
+export function GridIcon() {
+  return (
+    <svg {...base}>
+      <rect x="3" y="3" width="7" height="7" rx="2" />
+      <rect x="14" y="3" width="7" height="7" rx="2" />
+      <rect x="3" y="14" width="7" height="7" rx="2" />
+      <rect x="14" y="14" width="7" height="7" rx="2" />
+    </svg>
+  );
+}
+
+export function TeachersIcon() {
+  return (
+    <svg {...base}>
+      <path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1" />
+      <circle cx="9.5" cy="7" r="3.5" />
+      <path d="M21 19v-1a4 4 0 0 0-3-3.8" />
+    </svg>
+  );
+}
+
+export function LicenseIcon() {
+  return (
+    <svg {...base}>
+      <rect x="2" y="6" width="20" height="13" rx="2" />
+      <path d="M2 10h20M6 15h5" />
+    </svg>
+  );
+}
+
+export function CodeIcon() {
+  return (
+    <svg {...base}>
+      <path d="M4 8h16M4 12h10M4 16h13" />
+    </svg>
+  );
+}
+
+export function DeviceIcon() {
+  return (
+    <svg {...base}>
+      <rect x="7" y="2" width="10" height="20" rx="2" />
+      <path d="M11 18h2" />
+    </svg>
+  );
+}
+
+export function AuditIcon() {
+  return (
+    <svg {...base}>
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  );
+}
+
+export function AdministratorsIcon() {
+  return (
+    <svg {...base}>
+      <path d="M12 3 4 7v6c0 4 3.4 7.4 8 8 4.6-.6 8-4 8-8V7z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
