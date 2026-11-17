@@ -3,6 +3,10 @@
 import { useMemo, useRef, useState } from "react";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/confirm-dialog";
+import {
+  TeacherCreateDialog,
+  TeacherEditDialog,
+} from "./teacher-dialogs";
 import { DataTable } from "@/components/data-table";
 import { Pagination } from "@/components/pagination";
 import { StatusPill } from "@/components/status-pill";
@@ -15,6 +19,9 @@ import {
   type Teacher,
   type TeacherStatus,
 } from "@/lib/admin-api";
+import { IconActionButton } from "@/components/icon-action-button";
+import { EditIcon } from "@/components/icons";
+import { StatusSwitch } from "@/components/status-switch";
 import {
   DEFAULT_PAGE_LIMIT,
   confirmationPayload,
@@ -108,7 +115,7 @@ export function DocentesView() {
         next === "suspended"
           ? `El docente ${teacher.displayName} no podrá recibir nuevas licencias hasta que se reactive.`
           : `El docente ${teacher.displayName} vuelve a poder recibir licencias.`,
-      confirmLabel: next === "suspended" ? "Suspender" : "Reactivar",
+      confirmLabel: next === "suspended" ? "SUSPENDER" : "REACTIVAR",
       tone: next === "suspended" ? "warning" : "danger",
     });
     setEditing(null);
@@ -132,78 +139,20 @@ export function DocentesView() {
           <button
             type="button"
             className="btn btn--primary"
-            onClick={() => setCreating((value) => !value)}
-            aria-expanded={creating}
+            onClick={() => {
+              setEditing(null);
+              setCreating(true);
+            }}
           >
-            {creating ? "Cerrar formulario" : "Nuevo docente"}
+            Nuevo docente
           </button>
         </div>
       </div>
-
-      {creating ? (
-        <section className="card" aria-labelledby="titulo-nuevo-docente">
-          <div className="card-head">
-            <div>
-              <h2 id="titulo-nuevo-docente">Registrar docente</h2>
-              <p>El identificador externo es el que usa la APK del docente</p>
-            </div>
-          </div>
-
-          <form
-            className="toolbar"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void createTeacher(event.currentTarget);
-            }}
-            aria-busy={action.pending}
-          >
-            <div className="field">
-              <label htmlFor="teacher-external-id">Identificador externo</label>
-              <input
-                id="teacher-external-id"
-                name="externalId"
-                required
-                maxLength={200}
-                placeholder="DOC-0001"
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="teacher-display-name">Nombre visible</label>
-              <input
-                id="teacher-display-name"
-                name="displayName"
-                required
-                maxLength={200}
-                placeholder="María López"
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="teacher-email">Correo (opcional)</label>
-              <input
-                id="teacher-email"
-                name="email"
-                type="email"
-                maxLength={254}
-                placeholder="maria.lopez@educa.pe"
-              />
-            </div>
-            <button
-              type="submit"
-              className="btn btn--primary"
-              disabled={action.pending}
-              aria-busy={action.pending}
-            >
-              {action.pending ? "Guardando…" : "Crear docente"}
-            </button>
-          </form>
-        </section>
-      ) : null}
 
       <section className="card" aria-labelledby="titulo-docentes">
         <div className="card-head">
           <div>
             <h2 id="titulo-docentes">Listado de docentes</h2>
-            <p>Paginación y filtro por estado</p>
           </div>
         </div>
 
@@ -259,10 +208,6 @@ export function DocentesView() {
                   render: (teacher) => (
                     <>
                       <span className="cell-strong">{teacher.displayName}</span>
-                      <br />
-                      <span className="cell-muted">
-                        {teacher.email ?? "Sin correo registrado"}
-                      </span>
                     </>
                   ),
                 },
@@ -294,27 +239,21 @@ export function DocentesView() {
                   header: "Acciones",
                   render: (teacher) => (
                     <div className="row-actions">
-                      <button
-                        type="button"
-                        className="btn btn--secondary btn--sm"
+                      <IconActionButton
+                        label="Editar docente"
                         onClick={() => {
                           setEditing(teacher);
                           setCreating(false);
                         }}
                       >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn btn--sm ${
-                          teacher.status === "active"
-                            ? "btn--warning"
-                            : "btn--secondary"
-                        }`}
-                        onClick={() => requestStatusChange(teacher)}
-                      >
-                        {teacher.status === "active" ? "Suspender" : "Reactivar"}
-                      </button>
+                        <EditIcon />
+                      </IconActionButton>
+                      <StatusSwitch
+                        on={teacher.status === "active"}
+                        labelWhenOn="Suspender docente"
+                        labelWhenOff="Reactivar docente"
+                        onToggle={() => requestStatusChange(teacher)}
+                      />
                     </div>
                   ),
                 },
@@ -335,69 +274,19 @@ export function DocentesView() {
         ) : null}
       </section>
 
-      {editing ? (
-        <section className="card" aria-labelledby="titulo-editar-docente">
-          <div className="card-head">
-            <div>
-              <h2 id="titulo-editar-docente">
-                Editar {editing.displayName}
-              </h2>
-              <p>Nombre visible y correo del docente</p>
-            </div>
-            <div className="card-head-actions">
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => setEditing(null)}
-              >
-                Cerrar
-              </button>
-            </div>
-          </div>
+      <TeacherCreateDialog
+        open={creating}
+        pending={action.pending}
+        onClose={() => setCreating(false)}
+        onSubmit={createTeacher}
+      />
 
-          <form
-            className="toolbar"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void updateTeacher(event.currentTarget, editing);
-            }}
-            aria-busy={action.pending}
-          >
-            <div className="field">
-              <label htmlFor="edit-display-name">Nombre visible</label>
-              <input
-                id="edit-display-name"
-                name="displayName"
-                required
-                maxLength={200}
-                defaultValue={editing.displayName}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="edit-email">Correo</label>
-              <input
-                id="edit-email"
-                name="email"
-                type="email"
-                maxLength={254}
-                defaultValue={editing.email ?? ""}
-              />
-            </div>
-            <p className="hint">
-              El estado del docente se cambia con las acciones de suspender y
-              reactivar, que piden una confirmación explícita.
-            </p>
-            <button
-              type="submit"
-              className="btn btn--primary"
-              disabled={action.pending}
-              aria-busy={action.pending}
-            >
-              {action.pending ? "Guardando…" : "Guardar cambios"}
-            </button>
-          </form>
-        </section>
-      ) : null}
+      <TeacherEditDialog
+        teacher={editing}
+        pending={action.pending}
+        onClose={() => setEditing(null)}
+        onSubmit={updateTeacher}
+      />
 
       <ConfirmDialog
         request={confirm}

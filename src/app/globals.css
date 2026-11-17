@@ -410,6 +410,16 @@ a {
   padding: 8px 12px;
 }
 
+.btn--icon {
+  padding: 8px;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.btn--icon svg {
+  display: block;
+}
+
 .btn--block {
   width: 100%;
 }
@@ -692,6 +702,92 @@ tbody tr:last-child td {
   flex-wrap: wrap;
 }
 
+.icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.icon-action:hover {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.icon-action:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.icon-action--warning {
+  color: var(--warning);
+}
+
+.icon-action--warning:hover {
+  background: var(--field-muted);
+  color: var(--warning);
+}
+
+.icon-action svg {
+  display: block;
+}
+
+.status-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.status-switch:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-pill);
+}
+
+.status-switch-track {
+  display: block;
+  width: 30px;
+  height: 16px;
+  border-radius: var(--radius-pill);
+  position: relative;
+  transition: background-color 0.15s ease;
+}
+
+.status-switch--on .status-switch-track {
+  background: var(--success);
+}
+
+.status-switch--off .status-switch-track {
+  background: var(--error);
+}
+
+.status-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(14, 27, 42, 0.18);
+  transition: transform 0.15s ease;
+}
+
+.status-switch--on .status-switch-thumb {
+  transform: translateX(14px);
+}
+
 /* ---------------- Lists ---------------- */
 
 .list {
@@ -891,6 +987,13 @@ tbody tr:last-child td {
   overflow: auto;
 }
 
+.dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
 .dialog h2 {
   font-size: 17px;
   font-weight: 700;
@@ -902,12 +1005,59 @@ tbody tr:last-child td {
   margin-top: var(--space-sm);
 }
 
+.dialog-close {
+  flex-shrink: 0;
+}
+
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+}
+
+.dialog-form .hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-sm);
   margin-top: var(--space-lg);
   flex-wrap: wrap;
+}
+
+.dialog-actions .btn {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dialog-actions .btn--secondary {
+  border-color: var(--primary);
+}
+
+.dialog-actions .btn--warning {
+  background: var(--error);
+  color: var(--on-primary);
+  border-color: var(--error);
+}
+
+.dialog-actions .btn--warning:hover:not(:disabled) {
+  background: #922e2e;
+  border-color: #922e2e;
+}
+
+.dialog-actions .btn--danger {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.dialog-actions .btn--danger:hover:not(:disabled) {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
 }
 
 /* ---------------- Login ---------------- */

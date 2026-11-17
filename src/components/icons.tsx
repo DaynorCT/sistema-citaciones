@@ -78,3 +78,27 @@ export function AdministratorsIcon() {
     </svg>
   );
 }
+
+export function EditIcon() {
+  return (
+    <svg {...base}>
+      <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5 13-13.5z" />
+    </svg>
+  );
+}
+
+export function PauseIcon() {
+  return (
+    <svg {...base}>
+      <path d="M10 6v12M14 6v12" />
+    </svg>
+  );
+}
+
+export function PlayIcon() {
+  return (
+    <svg {...base}>
+      <path d="M9 7v10l8-5-8-5z" />
+    </svg>
+  );
+}
