@@ -10,10 +10,10 @@ export const ACTIVATION_STATUS_FILTERS: readonly {
   label: string;
 }[] = [
   { value: "", label: "Todos" },
-  { value: "active", label: "Activados" },
-  { value: "revoked", label: "Revocados" },
-  { value: "released", label: "Liberados" },
-  { value: "expired", label: "Vencidos" },
+  { value: "active", label: "ACTIVADOS" },
+  { value: "revoked", label: "REVOCADOS" },
+  { value: "released", label: "LIBERADOS" },
+  { value: "expired", label: "VENCIDOS" },
 ];
 
 export interface DeviceListFilters {

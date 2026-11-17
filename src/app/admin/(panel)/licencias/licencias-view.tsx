@@ -22,12 +22,14 @@ import {
   describeLicensePolicy,
   describeLicenseStatus,
   describeValidity,
-  formatNumber,
 } from "@/lib/admin-ui";
 
+import { IconActionButton } from "@/components/icon-action-button";
+import { ViewIcon } from "@/components/icons";
+
+import { LicenseCreateDialog } from "./license-create-dialog";
+import { LicenseDetailDialog } from "./license-detail-dialog";
 import {
-  DEFAULT_MAX_DEVICES,
-  DEFAULT_OFFLINE_GRACE_HOURS,
   LICENSE_STATUS_FILTERS,
   buildLicenseListQuery,
   indexTeachers,
@@ -53,6 +55,7 @@ export function LicenciasView({ canWrite }: { canWrite: boolean }) {
   const offset = readOffset(params);
 
   const [creating, setCreating] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   const action = useAdminAction();
@@ -127,10 +130,12 @@ export function LicenciasView({ canWrite }: { canWrite: boolean }) {
             <button
               type="button"
               className="btn btn--primary"
-              onClick={() => setCreating((value) => !value)}
-              aria-expanded={creating}
+              onClick={() => {
+                setFormError(null);
+                setCreating(true);
+              }}
             >
-              {creating ? "Cerrar formulario" : "Nueva licencia"}
+              Nueva licencia
             </button>
           ) : null}
         </div>
@@ -151,112 +156,30 @@ export function LicenciasView({ canWrite }: { canWrite: boolean }) {
         <Notice tone="error" message={notice.message} />
       ) : null}
 
-      {creating && canWrite ? (
-        <section className="card" aria-labelledby="titulo-nueva-licencia">
-          <div className="card-head">
-            <div>
-              <h2 id="titulo-nueva-licencia">Emitir licencia</h2>
-              <p>La licencia habilita el acceso de la app hasta su fecha de fin</p>
-            </div>
-          </div>
+      {detailId ? (
+        <LicenseDetailDialog
+          licenseId={detailId}
+          canWrite={canWrite}
+          onClose={() => setDetailId(null)}
+          onUpdated={reload}
+        />
+      ) : null}
 
-          {directoryError ? (
-            <ErrorState
-              title="No se pudo cargar el catálogo de docentes"
-              message={directoryError}
-              action={
-                <button
-                  type="button"
-                  className="btn btn--secondary"
-                  onClick={reloadDirectory}
-                >
-                  Reintentar
-                </button>
-              }
-            />
-          ) : null}
-
-          <form
-            className="toolbar"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void createLicense(event.currentTarget);
-            }}
-            aria-busy={action.pending}
-          >
-            <div className="field">
-              <label htmlFor="license-teacher">Docente</label>
-              <select
-                id="license-teacher"
-                name="teacherId"
-                required
-                disabled={action.pending || directoryLoading || directoryError !== null}
-              >
-                <option value="">Selecciona un docente</option>
-                {directory?.teachers.map((teacher) => (
-                  <option key={teacher.id} value={teacher.id}>
-                    {teacher.displayName}
-                    {teacher.email ? ` · ${teacher.email}` : ""}
-                  </option>
-                ))}
-              </select>
-              {directory?.hasMore ? (
-                <p className="hint">
-                  Se listan los primeros docentes del directorio. Usa el
-                  identificador del docente para asignar una licencia a otro.
-                </p>
-              ) : null}
-            </div>
-
-            <div className="field">
-              <label htmlFor="license-starts">Inicio (opcional)</label>
-              <input id="license-starts" name="startsAt" type="date" />
-            </div>
-
-            <div className="field">
-              <label htmlFor="license-ends">Fin (opcional)</label>
-              <input id="license-ends" name="endsAt" type="date" />
-              <p className="hint">
-                Sin fechas, la licencia empieza hoy y vence en 365 días.
-              </p>
-            </div>
-
-            <div className="field">
-              <label htmlFor="license-max-devices">Dispositivos</label>
-              <input
-                id="license-max-devices"
-                name="maxDevices"
-                type="number"
-                min={1}
-                max={1000}
-                step={1}
-                defaultValue={DEFAULT_MAX_DEVICES}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="license-offline-grace">Gracia offline (h)</label>
-              <input
-                id="license-offline-grace"
-                name="offlineGraceHours"
-                type="number"
-                min={0}
-                max={8760}
-                step={1}
-                defaultValue={DEFAULT_OFFLINE_GRACE_HOURS}
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn--primary"
-              disabled={action.pending}
-              aria-busy={action.pending}
-            >
-              {action.pending ? "Guardando…" : "Emitir licencia"}
-            </button>
-          </form>
-        </section>
+      {canWrite ? (
+        <LicenseCreateDialog
+          open={creating}
+          pending={action.pending}
+          directory={directory ?? undefined}
+          directoryError={directoryError}
+          directoryLoading={directoryLoading}
+          formError={formError}
+          onClose={() => {
+            setCreating(false);
+            setFormError(null);
+          }}
+          onReloadDirectory={reloadDirectory}
+          onSubmit={createLicense}
+        />
       ) : null}
 
       <section className="card" aria-labelledby="titulo-licencias">
@@ -370,9 +293,12 @@ export function LicenciasView({ canWrite }: { canWrite: boolean }) {
                       <button
                         type="button"
                         className="btn btn--primary"
-                        onClick={() => setCreating(true)}
+                        onClick={() => {
+                          setFormError(null);
+                          setCreating(true);
+                        }}
                       >
-                        Emitir licencia
+                        Nueva licencia
                       </button>
                     ) : undefined
                   }
@@ -414,15 +340,9 @@ export function LicenciasView({ canWrite }: { canWrite: boolean }) {
                   key: "estado",
                   header: "Estado",
                   render: (license) => (
-                    <>
-                      <StatusPill
-                        status={describeLicenseStatus(license.status)}
-                      />
-                      <br />
-                      <span className="cell-muted">
-                        Versión {formatNumber(license.version)}
-                      </span>
-                    </>
+                    <StatusPill
+                      status={describeLicenseStatus(license.status)}
+                    />
                   ),
                 },
                 {
@@ -451,13 +371,12 @@ export function LicenciasView({ canWrite }: { canWrite: boolean }) {
                   header: "Acciones",
                   render: (license) => (
                     <div className="row-actions">
-                      <Link
-                        className="btn btn--secondary btn--sm"
-                        href={`/admin/licencias/${encodeURIComponent(license.id)}`}
-                        aria-label={`Ver detalle de la licencia ${license.id}`}
+                      <IconActionButton
+                        label={`Ver detalle de la licencia ${license.id}`}
+                        onClick={() => setDetailId(license.id)}
                       >
-                        Ver detalle
-                      </Link>
+                        <ViewIcon />
+                      </IconActionButton>
                     </div>
                   ),
                 },

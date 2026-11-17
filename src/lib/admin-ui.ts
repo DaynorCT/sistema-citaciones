@@ -22,29 +22,29 @@ export interface StatusDescriptor {
 }
 
 const UNKNOWN_STATUS: StatusDescriptor = {
-  label: "Desconocido",
+  label: "DESCONOCIDO",
   tone: "neutral",
   hint: "El estado informado por el servidor no es reconocido.",
 };
 
 const LICENSE_STATUS: Record<string, StatusDescriptor> = {
   active: {
-    label: "Activa",
+    label: "ACTIVO",
     tone: "success",
     hint: "La licencia habilita el acceso de la app.",
   },
   suspended: {
-    label: "Suspendida",
+    label: "SUSPENDIDA",
     tone: "warning",
     hint: "El acceso queda bloqueado hasta la reactivación.",
   },
   revoked: {
-    label: "Revocada",
+    label: "REVOCADA",
     tone: "danger",
     hint: "El acceso queda bloqueado de forma permanente.",
   },
   expired: {
-    label: "Vencida",
+    label: "VENCIDA",
     tone: "neutral",
     hint: "La vigencia de la licencia terminó.",
   },
@@ -52,12 +52,12 @@ const LICENSE_STATUS: Record<string, StatusDescriptor> = {
 
 const TEACHER_STATUS: Record<string, StatusDescriptor> = {
   active: {
-    label: "Activo",
+    label: "ACTIVO",
     tone: "success",
     hint: "El docente puede recibir licencias.",
   },
   suspended: {
-    label: "Suspendido",
+    label: "SUSPENDIDO",
     tone: "warning",
     hint: "El docente no puede recibir nuevas licencias.",
   },
@@ -65,22 +65,22 @@ const TEACHER_STATUS: Record<string, StatusDescriptor> = {
 
 const CODE_STATUS: Record<string, StatusDescriptor> = {
   available: {
-    label: "Sin canjear",
+    label: "SIN CANJEAR",
     tone: "info",
     hint: "El código todavía se puede canjear en un dispositivo.",
   },
   redeemed: {
-    label: "Canjeado",
+    label: "CANJEADO",
     tone: "neutral",
     hint: "El código ya habilitó un dispositivo.",
   },
   revoked: {
-    label: "Revocado",
+    label: "REVOCADO",
     tone: "danger",
     hint: "El código no se puede canjear.",
   },
   expired: {
-    label: "Vencido",
+    label: "VENCIDO",
     tone: "neutral",
     hint: "El código pasó su fecha de expiración.",
   },
@@ -88,22 +88,22 @@ const CODE_STATUS: Record<string, StatusDescriptor> = {
 
 const ACTIVATION_STATUS: Record<string, StatusDescriptor> = {
   active: {
-    label: "Activado",
+    label: "ACTIVADO",
     tone: "success",
     hint: "El dispositivo conserva el acceso.",
   },
   revoked: {
-    label: "Revocado",
+    label: "REVOCADO",
     tone: "danger",
     hint: "El acceso del dispositivo queda bloqueado.",
   },
   released: {
-    label: "Liberado",
+    label: "LIBERADO",
     tone: "info",
     hint: "El cupo quedó libre y el dispositivo puede vincularse de nuevo.",
   },
   expired: {
-    label: "Vencido",
+    label: "VENCIDO",
     tone: "neutral",
     hint: "La licencia del dispositivo venció.",
   },
@@ -111,12 +111,12 @@ const ACTIVATION_STATUS: Record<string, StatusDescriptor> = {
 
 const ADMINISTRATOR_STATUS: Record<string, StatusDescriptor> = {
   active: {
-    label: "Activo",
+    label: "ACTIVO",
     tone: "success",
     hint: "La cuenta puede iniciar sesión.",
   },
   suspended: {
-    label: "Suspendido",
+    label: "SUSPENDIDO",
     tone: "warning",
     hint: "La cuenta no puede iniciar sesión y sus sesiones fueron revocadas.",
   },

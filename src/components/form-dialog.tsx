@@ -14,6 +14,7 @@ export function FormDialog({
   description,
   onClose,
   busy = false,
+  size = "default",
   children,
 }: {
   open: boolean;
@@ -22,6 +23,7 @@ export function FormDialog({
   onClose: () => void;
   /** When true, Escape, backdrop click and Cerrar are ignored. */
   busy?: boolean;
+  size?: "default" | "wide" | "panel";
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -85,7 +87,13 @@ export function FormDialog({
       }}
     >
       <div
-        className="dialog"
+        className={`dialog${
+          size === "wide"
+            ? " dialog--wide"
+            : size === "panel"
+              ? " dialog--panel"
+              : ""
+        }`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

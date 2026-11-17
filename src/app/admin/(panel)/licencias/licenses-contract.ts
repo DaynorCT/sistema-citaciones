@@ -20,10 +20,10 @@ export const LICENSE_STATUS_FILTERS: readonly {
   label: string;
 }[] = [
   { value: "", label: "Todas" },
-  { value: "active", label: "Activas" },
-  { value: "suspended", label: "Suspendidas" },
-  { value: "revoked", label: "Revocadas" },
-  { value: "expired", label: "Vencidas" },
+  { value: "active", label: "ACTIVOS" },
+  { value: "suspended", label: "SUSPENDIDAS" },
+  { value: "revoked", label: "REVOCADAS" },
+  { value: "expired", label: "VENCIDAS" },
 ];
 
 /** Longest teacher identifier accepted by the admin API. */

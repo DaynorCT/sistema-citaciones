@@ -19,10 +19,10 @@ export const CODE_STATUS_FILTERS: readonly {
   label: string;
 }[] = [
   { value: "", label: "Todos" },
-  { value: "available", label: "Sin canjear" },
-  { value: "redeemed", label: "Canjeados" },
-  { value: "revoked", label: "Revocados" },
-  { value: "expired", label: "Vencidos" },
+  { value: "available", label: "SIN CANJEAR" },
+  { value: "redeemed", label: "CANJEADOS" },
+  { value: "revoked", label: "REVOCADOS" },
+  { value: "expired", label: "VENCIDOS" },
 ];
 
 /** Longest license identifier accepted by the admin API. */

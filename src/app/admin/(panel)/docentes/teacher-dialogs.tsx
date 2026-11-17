@@ -42,7 +42,7 @@ export function TeacherCreateDialog({
             name="externalId"
             required
             maxLength={200}
-            placeholder="SDNI-0001"
+            placeholder="SIDN-0001"
             disabled={pending}
           />
         </div>

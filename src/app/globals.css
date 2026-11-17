@@ -25,9 +25,14 @@
   --line: #e3e7eb;
   --success: #237a57;
   --success-soft: #e4f1eb;
-  --warning: #a86400;
-  --error: #a83333;
-  --error-soft: #fceaea;
+  --warning: #e86f00;
+  --warning-dark: #c45c00;
+  --warning-soft: #fef0e6;
+  --on-warning: #7a4a00;
+  --error: #dc2626;
+  --error-dark: #b91c1c;
+  --error-soft: #fde8e8;
+  --on-error: #b91c1c;
   --on-primary: #ffffff;
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -359,10 +364,12 @@ a {
 .btn--primary {
   background: var(--primary);
   color: var(--on-primary);
+  border-color: transparent;
 }
 
 .btn--primary:hover:not(:disabled) {
   background: var(--primary-dark);
+  border-color: transparent;
 }
 
 .btn--secondary {
@@ -377,23 +384,25 @@ a {
 }
 
 .btn--danger {
-  background: var(--surface);
-  color: var(--error);
-  border-color: var(--error);
+  background: var(--error);
+  color: var(--on-primary);
+  border-color: transparent;
 }
 
 .btn--danger:hover:not(:disabled) {
-  background: var(--error-soft);
+  background: var(--error-dark);
+  border-color: transparent;
 }
 
 .btn--warning {
-  background: var(--surface);
-  color: var(--warning);
-  border-color: var(--warning);
+  background: var(--warning);
+  color: var(--on-primary);
+  border-color: transparent;
 }
 
 .btn--warning:hover:not(:disabled) {
-  background: var(--field-muted);
+  background: var(--warning-dark);
+  border-color: transparent;
 }
 
 .btn--ghost {
@@ -987,6 +996,69 @@ tbody tr:last-child td {
   overflow: auto;
 }
 
+.dialog--wide {
+  width: min(640px, 100%);
+}
+
+.dialog--panel {
+  width: min(920px, calc(100vw - 2 * var(--space-lg)));
+  max-height: min(90vh, 880px);
+}
+
+.dialog--panel .split.dialog-license-split {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 800px) {
+  .dialog--panel .split.dialog-license-split {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
+
+.dialog--panel .card {
+  box-shadow: none;
+  border: 1px solid var(--line);
+}
+
+.dialog--panel .license-data-card--dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.license-data-box {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: var(--space-md);
+}
+
+.license-data-box__head h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.license-data-box__head p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.license-data-box__head {
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--line);
+}
+
+.license-data-box__list {
+  gap: var(--space-md);
+}
+
+.dialog--panel .dialog-form,
+.dialog--panel .dialog-actions {
+  margin-top: var(--space-md);
+}
+
 .dialog-head {
   display: flex;
   align-items: flex-start;
@@ -1021,6 +1093,55 @@ tbody tr:last-child td {
   color: var(--muted);
 }
 
+.dialog-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.dialog-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+}
+
+.dialog-detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.dialog-detail-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dialog-detail-value {
+  font-size: 13px;
+}
+
+.dialog-detail-value > * + * {
+  margin-top: var(--space-xs);
+}
+
+.dialog-detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 520px) {
+  .dialog-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
@@ -1035,29 +1156,45 @@ tbody tr:last-child td {
 }
 
 .dialog-actions .btn--secondary {
-  border-color: var(--primary);
+  border-color: transparent;
+  background: var(--field-muted);
+  color: var(--primary);
+}
+
+.dialog-actions .btn--secondary:hover:not(:disabled) {
+  background: var(--primary-soft);
+  border-color: transparent;
+}
+
+.dialog-actions .btn--warning,
+.dialog-actions .btn--danger,
+.dialog-actions .btn--primary {
+  border-color: transparent;
+  color: var(--on-primary);
 }
 
 .dialog-actions .btn--warning {
-  background: var(--error);
-  color: var(--on-primary);
-  border-color: var(--error);
+  background: var(--warning);
 }
 
 .dialog-actions .btn--warning:hover:not(:disabled) {
-  background: #922e2e;
-  border-color: #922e2e;
+  background: var(--warning-dark);
 }
 
 .dialog-actions .btn--danger {
-  background: var(--primary);
-  color: var(--on-primary);
-  border-color: var(--primary);
+  background: var(--error);
 }
 
 .dialog-actions .btn--danger:hover:not(:disabled) {
+  background: var(--error-dark);
+}
+
+.dialog-actions .btn--primary {
+  background: var(--primary);
+}
+
+.dialog-actions .btn--primary:hover:not(:disabled) {
   background: var(--primary-dark);
-  border-color: var(--primary-dark);
 }
 
 /* ---------------- Login ---------------- */

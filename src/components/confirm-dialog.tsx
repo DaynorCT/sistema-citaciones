@@ -7,7 +7,7 @@ export interface ConfirmRequest {
   description: string;
   confirmLabel: string;
   cancelLabel?: string;
-  tone?: "danger" | "warning";
+  tone?: "danger" | "warning" | "primary";
 }
 
 /**
@@ -100,7 +100,13 @@ export function ConfirmDialog({
           </button>
           <button
             type="button"
-            className={`btn ${tone === "danger" ? "btn--danger" : "btn--warning"}`}
+            className={`btn ${
+              tone === "primary"
+                ? "btn--primary"
+                : tone === "danger"
+                  ? "btn--danger"
+                  : "btn--warning"
+            }`}
             onClick={onConfirm}
             disabled={pending}
             aria-busy={pending}

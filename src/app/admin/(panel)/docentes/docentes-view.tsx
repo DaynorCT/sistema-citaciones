@@ -31,8 +31,8 @@ import {
 
 const STATUS_FILTERS: { value: "" | TeacherStatus; label: string }[] = [
   { value: "", label: "Todos" },
-  { value: "active", label: "Activos" },
-  { value: "suspended", label: "Suspendidos" },
+  { value: "active", label: "ACTIVOS" },
+  { value: "suspended", label: "SUSPENDIDOS" },
 ];
 
 export function DocentesView() {
@@ -116,7 +116,7 @@ export function DocentesView() {
           ? `El docente ${teacher.displayName} no podrá recibir nuevas licencias hasta que se reactive.`
           : `El docente ${teacher.displayName} vuelve a poder recibir licencias.`,
       confirmLabel: next === "suspended" ? "SUSPENDER" : "REACTIVAR",
-      tone: next === "suspended" ? "warning" : "danger",
+      tone: next === "suspended" ? "warning" : "primary",
     });
     setEditing(null);
     pendingRef.current = () => toggleStatus(teacher);

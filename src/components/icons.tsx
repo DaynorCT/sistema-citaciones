@@ -79,6 +79,15 @@ export function AdministratorsIcon() {
   );
 }
 
+export function ViewIcon() {
+  return (
+    <svg {...base}>
+      <path d="M2.5 12s3.75-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.75 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="2.75" />
+    </svg>
+  );
+}
+
 export function EditIcon() {
   return (
     <svg {...base}>
