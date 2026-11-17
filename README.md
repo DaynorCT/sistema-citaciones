@@ -21,6 +21,40 @@ Set `ADMIN_EMAIL`, `ADMIN_NAME`, and `ADMIN_PASSWORD` in the environment before 
 
 The development database defaults to `admin-web/.data/sidn.db`. Set `DATABASE_PATH` to use another location. In production, the default is `/data/sidn.db`.
 
+The local database can be reset to a clean state when the panel is full of test data. Stop the dev server first, because it keeps the file open:
+
+```bash
+pkill -f "next dev"
+rm -f .data/sidn.db .data/sidn.db-wal .data/sidn.db-shm
+set -a; . ./.env.local; set +a
+npm run db:migrate      # recreates the seven tables
+npm run db:seed         # bootstraps the first administrator again
+npm run dev
+```
+
+That rebuilds the database file from scratch: the schema comes back with the migrations and the administrator comes back with the credentials of `.env.local`, and every teacher, license, activation code, activation, session and audit row is gone. To keep the database file and only drop the data, delete the rows instead, in this order because of the foreign keys:
+
+```bash
+sqlite3 .data/sidn.db "
+ DELETE FROM activations;
+  DELETE FROM activation_codes;
+  DELETE FROM licenses;
+  DELETE FROM teachers;
+  DELETE FROM audit_logs;
+  DELETE FROM admin_sessions;
+"
+```
+
+A local signing key is needed before the mobile API can answer a redemption. The private key never leaves the server and the public one travels in the APK build:
+
+```bash
+openssl genpkey -algorithm ed25519 -out ~/.sidn/licenses-dev.pem
+# put the PEM in SIDN_LICENSE_PRIVATE_KEY inside .env.local
+SIDN_LICENSE_PRIVATE_KEY="$(cat ~/.sidn/licenses-dev.pem)" npm run license:public-key
+```
+
+The printed value is the `EXPO_PUBLIC_SIDN_LICENSE_PUBLIC_KEY` of the APK build. A development key and a production key are different keys: changing one requires reinstalling the APK, because the public key travels inside the bundle.
+
 ## Licensing secrets and APK public key
 
 The server requires two deployment secrets:
@@ -47,9 +81,10 @@ The command prints one base64url value and never prints the private key. Copy th
 The server exposes exactly these mobile endpoints:
 
 - `POST /api/v1/mobile/activations/redeem` redeems a one-time code and returns the opaque activation token, signed entitlement, teacher identity, and license metadata.
+- `POST /api/v1/mobile/activations/recover` proves that a code belongs to the license an installation already holds and returns a fresh signed entitlement. It never creates an activation, never consumes the code and never rotates the activation token, so a teacher who lost the local password restores the access without losing a single academic record. A code of another license answers `ACTIVATION_NOT_FOUND` without touching anything.
 - `GET /api/v1/mobile/activations/status` reads status by `Authorization: Bearer <activationToken>`.
 
-Activation codes and bearer tokens are stored only as keyed hashes. Redemption and every license or device transition run in one SQLite transaction and increment the monotonic license version.
+Activation codes and bearer tokens are stored only as keyed hashes. Redemption and every license or device transition run in one SQLite transaction and increment the monotonic license version. The recovery reissues the entitlement of the activation that the device already has: it keeps the license version, leaves the stored token untouched and records an `activation.entitlement_reissued` audit event.
 
 ### Mobile rate limiting
 
@@ -60,6 +95,9 @@ The public endpoints apply fixed-window buckets in memory, which fits the single
 | Redemption (global) | none, it ignores the client | 120 attempts | 1 minute |
 | Redemption (per code) | the keyed hash of the code | 10 attempts | 15 minutes |
 | Redemption (per installation) | the keyed hash of the installation id | 10 attempts | 1 minute |
+| Recovery (global) | none, it ignores the client | 60 attempts | 1 minute |
+| Recovery (per code) | the keyed hash of the code | 10 attempts | 15 minutes |
+| Recovery (per installation) | the keyed hash of the installation id | 10 attempts | 1 minute |
 | Status (global) | none, it ignores the client | 600 calls | 1 minute |
 | Status (per token) | the keyed hash of the activation token | 120 calls | 1 minute |
 
@@ -297,10 +335,11 @@ Migrations are forward-only: there are no down migrations. A release that migrat
 1. **First administrator.** Set `ADMIN_EMAIL`, `ADMIN_NAME` and `ADMIN_PASSWORD` and run `npm run admin:bootstrap` once. The command refuses to replace an existing administrator and never creates a default password.
 2. **Teacher.** Create the teacher in `/admin/docentes` with the name and the email the teacher will use.
 3. **License.** Create the license in `/admin/licencias` for that teacher. The defaults are one year of validity, 30 days to redeem a code, one device and 72 hours of offline grace; every value is editable per license.
-4. **Activation code.** Create the code in `/admin/codigos`. The plaintext is revealed once, at creation. Deliver it to the teacher out of band; the code is single use and it is the credential that activates the device.
-5. **Activation.** The teacher enters the code in the APK. The device stores the signed entitlement in the secure store and keeps working offline until the license expires.
-6. **Revocation.** Suspending or revoking a license, revoking a code or revoking a device block the APK on its next status call. The revocation is durable: only a strictly newer signed entitlement lifts it.
-7. **Audit.** `/admin/auditoria` records every administrative mutation and every activation event.
+4. **Activation code.** Create the code in `/admin/codigos`. The plaintext is revealed once, at creation. Deliver it to the teacher out of band; the code is single use and it is the credential that activates the device. Its format is `SIDN-` plus four groups of four characters, drawn from an alphabet without the ambiguous `I`, `O`, `0` and `1`.
+5. **Activation.** The teacher enters the code in the APK. The device stores the signed entitlement in the secure store and keeps working offline until the license expires. The redemption also returns the name and the email of the teacher, so the APK opens the registration form with that identity prefilled.
+6. **Lost password.** The teacher taps **¿Olvidaste tu contraseña?**, enters the code and, when the server confirms that the code belongs to the license already active on that phone, writes the new password twice. The credential of the device is rotated and nothing else changes: the account, the courses, the students, the grades and the OMR exams stay exactly as they were. The recovery does not consume the code, so the same code can still activate another device later.
+7. **Revocation.** Suspending or revoking a license, revoking a code or revoking a device block the APK on its next status call. The revocation is durable: only a strictly newer signed entitlement lifts it.
+8. **Audit.** `/admin/auditoria` records every administrative mutation and every activation event.
 
 Never delete a license to block a teacher: revoke it. The reactivation path keeps the same license identity, and the teacher recovers the access with the same code when the license allows a new device.
 
