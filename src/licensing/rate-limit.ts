@@ -13,6 +13,9 @@ export type RateLimitedRoute =
   | "redeem-global"
   | "redeem-code"
   | "redeem-installation"
+  | "recover-global"
+  | "recover-code"
+  | "recover-installation"
   | "status-global"
   | "status-token";
 
@@ -138,6 +141,9 @@ export const DEFAULT_MOBILE_RATE_LIMIT_POLICIES: Readonly<
   "redeem-global": { limit: 120, windowMs: 60_000, scope: "global" },
   "redeem-code": { limit: 10, windowMs: 15 * 60_000 },
   "redeem-installation": { limit: 10, windowMs: 60_000 },
+  "recover-global": { limit: 60, windowMs: 60_000, scope: "global" },
+  "recover-code": { limit: 10, windowMs: 15 * 60_000 },
+  "recover-installation": { limit: 10, windowMs: 60_000 },
   "status-global": { limit: 600, windowMs: 60_000, scope: "global" },
   "status-token": { limit: 120, windowMs: 60_000 },
 };

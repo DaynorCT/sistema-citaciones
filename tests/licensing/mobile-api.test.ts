@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as defaultRedeemRoute } from "@/app/api/v1/mobile/activations/redeem/route";
 import { verifyEntitlement } from "@/licensing/entitlement";
 import {
+  handleRecover,
   handleRedeem,
   handleStatus,
   type MobileRuntime,
@@ -21,6 +22,9 @@ const permissivePolicies = {
   "redeem-global": { limit: 100, windowMs: 60_000, scope: "global" as const },
   "redeem-code": { limit: 100, windowMs: 60_000 },
   "redeem-installation": { limit: 100, windowMs: 60_000 },
+  "recover-global": { limit: 100, windowMs: 60_000, scope: "global" as const },
+  "recover-code": { limit: 100, windowMs: 60_000 },
+  "recover-installation": { limit: 100, windowMs: 60_000 },
   "status-global": { limit: 100, windowMs: 60_000, scope: "global" as const },
   "status-token": { limit: 100, windowMs: 60_000 },
 };
@@ -283,6 +287,81 @@ describe("mobile licensing API", () => {
     expect(await otherCode.json()).toEqual({ code: "INVALID_CODE" });
   });
 
+  it("returns exactly the documented recovery response shape and no new token", async () => {
+    const runtime = createRuntime(fixture);
+    const activated = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+    await handleRedeem(redeemRequest(activated.code), runtime);
+    const recovery = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+
+    const response = await handleRecover(
+      recoverRequest(recovery.code),
+      runtime,
+    );
+    const body = (await response.json()) as Record<string, unknown>;
+
+    expect(response.status).toBe(200);
+    expect(Object.keys(body).sort()).toEqual([
+      "entitlement",
+      "license",
+      "teacher",
+    ]);
+    expect(body.teacher).toEqual({
+      name: "María López",
+      email: "maria@example.com",
+    });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const entitlement = verifyEntitlement(
+      String(body.entitlement),
+      fixture.publicKey,
+    );
+    expect(entitlement.ok).toBe(true);
+    if (entitlement.ok) {
+      expect(entitlement.claims.licenseId).toBe(fixture.licenseId);
+      expect(entitlement.claims.installationId).toBe(TEST_INSTALLATION_ID);
+    }
+  });
+
+  it("refuses a recovery code of another license with the stable error code", async () => {
+    const runtime = createRuntime(fixture);
+    const activated = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+    await handleRedeem(redeemRequest(activated.code), runtime);
+    const otroDocente = fixture.teacherService.create(
+      { externalId: "teacher-external-9", displayName: "Bruno Díaz" },
+      TEST_ACTOR,
+    );
+    const otraLicencia = fixture.licenseService.create(
+      {
+        teacherId: otroDocente.id,
+        startsAt: new Date("2026-01-01T00:00:00.000Z"),
+        endsAt: new Date("2027-11-13T00:00:00.000Z"),
+        maxDevices: 1,
+        offlineGraceHours: 72,
+      },
+      TEST_ACTOR,
+    );
+    const codigoAjeno = fixture.codeService.create(
+      { licenseId: otraLicencia.id },
+      TEST_ACTOR,
+    );
+
+    const response = await handleRecover(
+      recoverRequest(codigoAjeno.code),
+      runtime,
+    );
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ code: "ACTIVATION_NOT_FOUND" });
+  });
+
   it("returns a safe service-unavailable response when server secrets are missing", async () => {
     vi.stubEnv("SIDN_LICENSE_HASH_SECRET", "");
     vi.stubEnv("SIDN_LICENSE_PRIVATE_KEY", "");
@@ -328,6 +407,17 @@ function validRequestBody() {
 
 function redeemRequest(code: string, ip?: string): Request {
   return new Request("http://localhost/api/v1/mobile/activations/redeem", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(ip ? { "x-forwarded-for": ip } : {}),
+    },
+    body: JSON.stringify({ ...validRequestBody(), code }),
+  });
+}
+
+function recoverRequest(code: string, ip?: string): Request {
+  return new Request("http://localhost/api/v1/mobile/activations/recover", {
     method: "POST",
     headers: {
       "content-type": "application/json",

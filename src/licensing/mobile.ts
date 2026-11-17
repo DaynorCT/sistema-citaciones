@@ -59,6 +59,83 @@ export async function handleDefaultRedeem(request: Request): Promise<Response> {
   }
 }
 
+/**
+ * Recover the access of an installation that already holds a license.
+ *
+ * The route answers with a freshly signed entitlement and never creates an
+ * activation, never consumes the code and never rotates the activation token.
+ */
+export async function handleDefaultRecover(request: Request): Promise<Response> {
+  try {
+    return await handleRecover(request, createDefaultMobileRuntime());
+  } catch {
+    return serviceUnavailableResponse();
+  }
+}
+
+export async function handleRecover(
+  request: Request,
+  runtime: MobileRuntime,
+): Promise<Response> {
+  const now = runtime.now?.().getTime();
+
+  const globalLimit = runtime.limiter.consume("recover-global", "global", now);
+  if (!globalLimit.allowed) {
+    return errorResponse(
+      new LicensingError("RATE_LIMITED"),
+      globalLimit.retryAfterSeconds,
+    );
+  }
+
+  let body: RedeemBody;
+  try {
+    body = parseRedeemBody(await readBoundedJson(request));
+  } catch (error) {
+    if (isLicensingError(error)) return errorResponse(error);
+    return internalErrorResponse();
+  }
+
+  const codeLimit = runtime.limiter.consume(
+    "recover-code",
+    hashActivationCode(body.code, runtime.hashSecret),
+    now,
+  );
+  if (!codeLimit.allowed) {
+    return errorResponse(
+      new LicensingError("RATE_LIMITED"),
+      codeLimit.retryAfterSeconds,
+    );
+  }
+
+  const installationLimit = runtime.limiter.consume(
+    "recover-installation",
+    hashInstallationId(body.installationId, runtime.hashSecret),
+    now,
+  );
+  if (!installationLimit.allowed) {
+    return errorResponse(
+      new LicensingError("RATE_LIMITED"),
+      installationLimit.retryAfterSeconds,
+    );
+  }
+
+  try {
+    const service = new ActivationService(runtime.context, {
+      hashSecret: runtime.hashSecret,
+      signer: runtime.signer,
+      ...(runtime.now ? { now: runtime.now } : {}),
+    });
+    const result = service.recover(body);
+    return Response.json(
+      result,
+      { headers: { "cache-control": "no-store" } },
+    );
+  } catch (error) {
+    if (isLicensingError(error)) return errorResponse(error);
+    return internalErrorResponse();
+  }
+}
+
 export async function handleDefaultStatus(request: Request): Promise<Response> {
   try {
     return await handleStatus(request, createDefaultMobileRuntime());

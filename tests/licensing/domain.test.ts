@@ -238,6 +238,195 @@ describe("licensing domain", () => {
     expect(fixture.codeService.get(second.id)?.status).toBe("available");
   });
 
+  it("reissues the entitlement when a licensed device redeems a new code of its own license", () => {
+    const first = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+    const second = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+    const redeemed = fixture.activationService.redeem(request({ code: first.code }));
+    const activationsBefore = fixture.database.context.db
+      .select()
+      .from(activations)
+      .all();
+
+    const result = fixture.activationService.redeem(
+      request({ code: second.code }),
+    );
+
+    expect(result.reused).toBe(true);
+    expect(result.activationId).toBe(redeemed.activationId);
+    expect(result.license.version).toBe(redeemed.license.version);
+    expect(
+      fixture.database.context.db.select().from(activations).all(),
+    ).toHaveLength(activationsBefore.length);
+    expect(fixture.codeService.get(second.id)?.status).toBe("available");
+    expect(fixture.licenseService.get(fixture.licenseId)?.version).toBe(
+      redeemed.license.version,
+    );
+    const verification = verifyEntitlement(result.entitlement, fixture.publicKey);
+    expect(verification.ok).toBe(true);
+    if (verification.ok) {
+      expect(verification.claims.activationId).toBe(redeemed.activationId);
+      expect(verification.claims.installationId).toBe(TEST_INSTALLATION_ID);
+      expect(verification.claims.licenseId).toBe(fixture.licenseId);
+    }
+  });
+
+  it("reissues the entitlement of a licensed device without creating an activation or consuming the code", () => {
+    const activated = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+    fixture.activationService.redeem(request({ code: activated.code }));
+    const recovery = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+    const activationsBefore = fixture.database.context.db
+      .select()
+      .from(activations)
+      .all();
+
+    const result = fixture.activationService.recover(
+      request({ code: recovery.code }),
+    );
+
+    expect(
+      fixture.database.context.db.select().from(activations).all(),
+    ).toHaveLength(activationsBefore.length);
+    expect(fixture.codeService.get(recovery.id)?.status).toBe("available");
+    const verification = verifyEntitlement(result.entitlement, fixture.publicKey);
+    expect(verification.ok).toBe(true);
+    if (verification.ok) {
+      expect(verification.claims.activationId).toBe(activationsBefore[0]!.id);
+      expect(verification.claims.licenseId).toBe(fixture.licenseId);
+      expect(verification.claims.installationId).toBe(TEST_INSTALLATION_ID);
+    }
+  });
+
+  it("refuses a recovery code of another license without touching anything", () => {
+    const activated = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+    fixture.activationService.redeem(request({ code: activated.code }));
+    const otroDocente = fixture.teacherService.create(
+      { externalId: "teacher-external-2", displayName: "Bruno Díaz" },
+      TEST_ACTOR,
+    );
+    const otraLicencia = fixture.licenseService.create(
+      {
+        teacherId: otroDocente.id,
+        startsAt: new Date("2026-01-01T00:00:00.000Z"),
+        endsAt: new Date("2027-11-13T00:00:00.000Z"),
+        maxDevices: 1,
+        offlineGraceHours: 72,
+      },
+      TEST_ACTOR,
+    );
+    const codigoAjeno = fixture.codeService.create(
+      { licenseId: otraLicencia.id },
+      TEST_ACTOR,
+    );
+    const before = redemptionState(fixture);
+
+    expectLicensingError(
+      () =>
+        fixture.activationService.recover(
+          request({ code: codigoAjeno.code }),
+        ),
+      "ACTIVATION_NOT_FOUND",
+    );
+
+    expect(redemptionState(fixture)).toEqual(before);
+    expect(fixture.codeService.get(codigoAjeno.id)?.status).toBe("available");
+  });
+
+  it("recovers the code's license when one device holds several licenses", () => {
+    const first = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+    fixture.activationService.redeem(request({ code: first.code }));
+    const otroDocente = fixture.teacherService.create(
+      { externalId: "teacher-external-multi", displayName: "Bruno Díaz" },
+      TEST_ACTOR,
+    );
+    const otraLicencia = fixture.licenseService.create(
+      {
+        teacherId: otroDocente.id,
+        startsAt: new Date("2026-01-01T00:00:00.000Z"),
+        endsAt: new Date("2027-11-13T00:00:00.000Z"),
+        maxDevices: 1,
+        offlineGraceHours: 72,
+      },
+      TEST_ACTOR,
+    );
+    const codigoDeLaSegunda = fixture.codeService.create(
+      { licenseId: otraLicencia.id },
+      TEST_ACTOR,
+    );
+    fixture.activationService.redeem(request({ code: codigoDeLaSegunda.code }));
+
+    const recovered = fixture.activationService.recover(
+      request({ code: codigoDeLaSegunda.code }),
+    );
+
+    const verification = verifyEntitlement(recovered.entitlement, fixture.publicKey);
+    expect(verification.ok).toBe(true);
+    if (verification.ok) {
+      expect(verification.claims.licenseId).toBe(otraLicencia.id);
+    }
+  });
+
+  it("refuses an expired or an unknown recovery code", () => {
+    const activated = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+    fixture.activationService.redeem(request({ code: activated.code }));
+    const expirado = fixture.codeService.create(
+      {
+        licenseId: fixture.licenseId,
+        expiresAt: new Date(TEST_NOW.getTime() + 1_000),
+      },
+      TEST_ACTOR,
+    );
+    const laterService = new ActivationService(fixture.database.context, {
+      hashSecret: TEST_HASH_SECRET,
+      signer: fixture.signer,
+      now: () => new Date(TEST_NOW.getTime() + 2_000),
+    });
+
+    expectLicensingError(
+      () => laterService.recover(request({ code: expirado.code })),
+      "CODE_EXPIRED",
+    );
+    expectLicensingError(
+      () =>
+        fixture.activationService.recover(
+          request({ code: "SIDN-ZZZZ-9999-ZZZZ-9999" }),
+        ),
+      "INVALID_CODE",
+    );
+  });
+
+  it("does not recover a device without an active activation", () => {
+    const code = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+
+    expectLicensingError(
+      () => fixture.activationService.recover(request({ code: code.code })),
+      "ACTIVATION_NOT_FOUND",
+    );
+  });
+
   it("recovers the same installation idempotently without another slot or version", () => {
     const created = fixture.codeService.create(
       { licenseId: fixture.licenseId },

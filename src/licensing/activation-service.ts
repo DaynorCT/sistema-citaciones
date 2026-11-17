@@ -50,6 +50,16 @@ export interface RedeemActivationResult {
   };
 }
 
+export interface RecoverActivationResult {
+  entitlement: string;
+  teacher: { name: string; email: string };
+  license: {
+    expiresAt: string;
+    offlineGraceHours: number;
+    version: number;
+  };
+}
+
 export interface ActivationStatusResult {
   status: ActivationStatus;
   licenseStatus: ActivationStatus;
@@ -128,8 +138,22 @@ export class ActivationService {
       }
 
       assertLicenseCanRedeem(license, this.#now());
+      const activacionDelDispositivo = this.#activations.findActiveByDevice(
+        license.id,
+        deviceIdHash,
+      );
+      if (activacionDelDispositivo) {
+        // The device already holds this license: the code does not create a
+        // second activation and does not take another slot. It reissues the
+        // entitlement for the device that already has it, and stays available
+        // so it can still be used on another device.
+        return this.#reissueForLicensedDevice(activacionDelDispositivo, license, {
+          installationId: normalized.installationId,
+          appVersion: normalized.appVersion,
+          deviceName: normalized.deviceName,
+        });
+      }
       if (
-        this.#activations.findActiveByDevice(license.id, deviceIdHash) ||
         this.#activations.countActiveByLicense(license.id) >= license.maxDevices
       ) {
         throw new LicensingError("DEVICE_LIMIT_REACHED");
@@ -192,6 +216,88 @@ export class ActivationService {
           expiresAt: license.endsAt.toISOString(),
           offlineGraceHours: license.offlineGraceHours,
           version,
+        },
+      };
+    });
+  }
+
+  /**
+   * Reissues the entitlement of an installation that already holds a license.
+   *
+   * The recovery never creates an activation, never consumes a code and never
+   * rotates the activation token: it only proves that the code belongs to the
+   * license this device already holds, so a lost password can be restored
+   * without touching a single academic record.
+   */
+  recover(input: RedeemActivationInput): RecoverActivationResult {
+    const normalized = validateRedeemInput(input);
+    const codeHash = hashActivationCode(normalized.code, this.#hashSecret);
+    const deviceIdHash = hashInstallationId(
+      normalized.installationId,
+      this.#hashSecret,
+    );
+
+    return inImmediateTransaction(this.context, () => {
+      const code = this.#codes.findByHash(codeHash);
+      if (!code) throw new LicensingError("INVALID_CODE");
+      if (code.status === "revoked") throw new LicensingError("INVALID_CODE");
+      if (
+        code.status === "expired" ||
+        (code.expiresAt && code.expiresAt.getTime() <= this.#now().getTime())
+      ) {
+        throw new LicensingError("CODE_EXPIRED");
+      }
+
+      // The activation is the one of the code's license on this device: a
+      // device that holds several licenses never recovers the wrong one.
+      const activation = this.#activations.findActiveByDevice(
+        code.licenseId,
+        deviceIdHash,
+      );
+      if (!activation) {
+        throw new LicensingError("ACTIVATION_NOT_FOUND");
+      }
+
+      const license = this.#licenses.findById(activation.licenseId);
+      if (!license) throw new LicensingError("LICENSE_NOT_ACTIVE");
+      assertLicenseCanRedeem(license, this.#now());
+
+      const teacher = this.#teachers.findById(license.teacherId);
+      if (!teacher) throw new LicensingError("LICENSE_NOT_ACTIVE");
+
+      const entitlement = this.#signer.sign({
+        licenseId: license.id,
+        activationId: activation.id,
+        version: license.version,
+        exp: Math.floor(license.endsAt.getTime() / 1_000),
+        offlineGraceHours: license.offlineGraceHours,
+        status: "ACTIVE",
+        teacherEmail: teacher.email,
+        installationId: normalized.installationId,
+      });
+
+      this.#audits.create({
+        id: randomUUID(),
+        actorType: "activation",
+        actorId: activation.id,
+        action: "activation.entitlement_reissued",
+        entityType: "activation",
+        entityId: activation.id,
+        metadata: {
+          licenseId: license.id,
+          previousStatus: activation.status,
+          previousVersion: license.version,
+          version: license.version,
+        },
+      });
+
+      return {
+        entitlement,
+        teacher: { name: teacher.displayName, email: teacher.email ?? "" },
+        license: {
+          expiresAt: license.endsAt.toISOString(),
+          offlineGraceHours: license.offlineGraceHours,
+          version: license.version,
         },
       };
     });
@@ -338,6 +444,66 @@ export class ActivationService {
         expiresAt: input.license.endsAt.toISOString(),
         offlineGraceHours: input.license.offlineGraceHours,
         version,
+      },
+    };
+  }
+
+  /**
+   * Reissues the entitlement of a device that already holds the license.
+   *
+   * No activation is created, no slot is taken and the license version does
+   * not move: the same activation keeps answering for the device, with a
+   * fresh activation token.
+   */
+  #reissueForLicensedDevice(
+    activation: Activation,
+    license: License,
+    input: { installationId: string; appVersion: string; deviceName: string },
+  ): RedeemActivationResult {
+    const teacher = this.#teachers.findById(license.teacherId);
+    if (!teacher) throw new LicensingError("LICENSE_NOT_ACTIVE");
+
+    const activationToken = generateActivationToken();
+    const entitlement = this.#signer.sign({
+      licenseId: license.id,
+      activationId: activation.id,
+      version: license.version,
+      exp: Math.floor(license.endsAt.getTime() / 1_000),
+      offlineGraceHours: license.offlineGraceHours,
+      status: "ACTIVE",
+      teacherEmail: teacher.email,
+      installationId: input.installationId,
+    });
+
+    this.#activations.update(activation.id, {
+      accessTokenHash: hashActivationToken(activationToken, this.#hashSecret),
+      lastVerifiedAt: this.#now(),
+    });
+    this.#audits.create({
+      id: randomUUID(),
+      actorType: "activation",
+      actorId: activation.id,
+      action: "activation.entitlement_reissued",
+      entityType: "activation",
+      entityId: activation.id,
+      metadata: {
+        licenseId: license.id,
+        previousStatus: activation.status,
+        previousVersion: license.version,
+        version: license.version,
+      },
+    });
+
+    return {
+      activationId: activation.id,
+      activationToken,
+      entitlement,
+      reused: true,
+      teacher: { name: teacher.displayName, email: teacher.email ?? "" },
+      license: {
+        expiresAt: license.endsAt.toISOString(),
+        offlineGraceHours: license.offlineGraceHours,
+        version: license.version,
       },
     };
   }
