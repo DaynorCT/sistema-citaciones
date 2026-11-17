@@ -8,7 +8,6 @@ import { ErrorState, LoadingState } from "@/components/states";
 import {
   createAdminApiClient,
   type Activation,
-  type AuditLog,
   type DashboardSummary,
 } from "@/lib/admin-api";
 import {
@@ -21,18 +20,16 @@ import {
 
 interface DashboardData {
   summary: DashboardSummary;
-  audit: AuditLog[];
   activations: Activation[];
 }
 
 async function loadDashboard(): Promise<DashboardData> {
   const api = createAdminApiClient();
-  const [summary, audit, activations] = await Promise.all([
+  const [summary, activations] = await Promise.all([
     api.dashboard(),
-    api.listAuditLogs({ limit: 8 }),
     api.listActivations({ limit: 6 }),
   ]);
-  return { summary, audit: audit.items, activations: activations.items };
+  return { summary, activations: activations.items };
 }
 
 export function DashboardView() {
@@ -54,17 +51,13 @@ export function DashboardView() {
   }
   if (!data) return null;
 
-  const { summary, audit, activations } = data;
+  const { summary, activations } = data;
 
   return (
     <>
       <div className="page-head">
         <div>
-          <h1>Resumen del servicio de licencias</h1>
-          <p>
-            Docentes, licencias, códigos de activación y dispositivos
-            vinculados · datos del {formatDateTime(summary.generatedAt)}
-          </p>
+          <h1>Inicio</h1>
         </div>
         <div className="page-head-actions">
           <Link className="btn btn--secondary" href="/admin/licencias">
@@ -112,17 +105,9 @@ export function DashboardView() {
             {formatNumber(summary.activations.released)} liberados
           </p>
         </div>
-        <div className="kpi">
-          <p className="kpi-label">Eventos de auditoría</p>
-          <p className="kpi-value">{formatNumber(summary.audit.events)}</p>
-          <p className="kpi-delta kpi-delta--neutral">
-            Acciones registradas del panel
-          </p>
-        </div>
       </section>
 
-      <div className="split">
-        <section className="card" aria-labelledby="titulo-estados">
+      <section className="card" aria-labelledby="titulo-estados">
           <div className="card-head">
             <div>
               <h2 id="titulo-estados">Estado de las licencias y los códigos</h2>
@@ -208,57 +193,7 @@ export function DashboardView() {
               ))}
             </ul>
           )}
-        </section>
-
-        <div className="rail">
-          <section className="card" aria-labelledby="titulo-auditoria">
-            <div className="card-head">
-              <div>
-                <h2 id="titulo-auditoria">Auditoría reciente</h2>
-                <p>Registro de cada acción del panel</p>
-              </div>
-              <div className="card-head-actions">
-                <Link className="btn btn--ghost btn--sm" href="/admin/auditoria">
-                  Ver todo
-                </Link>
-              </div>
-            </div>
-
-            {audit.length === 0 ? (
-              <p className="cell-muted">Todavía no hay eventos registrados.</p>
-            ) : (
-              <ul className="list">
-                {audit.map((event) => (
-                  <li className="audit" key={event.id}>
-                    <span
-                      className={`audit-marker${
-                        event.action.includes("revoked")
-                          ? " audit-marker--danger"
-                          : event.action.includes("created") ||
-                              event.action.includes("succeeded")
-                            ? " audit-marker--ok"
-                            : ""
-                      }`}
-                      aria-hidden="true"
-                    >
-                      ●
-                    </span>
-                    <div className="audit-body">
-                      <strong>{event.action}</strong>
-                      <p>
-                        {event.entityType} · {event.entityId}
-                      </p>
-                      <p className="audit-meta">
-                        {formatDateTime(event.createdAt)} · {event.actorType}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-      </div>
+      </section>
     </>
   );
 }

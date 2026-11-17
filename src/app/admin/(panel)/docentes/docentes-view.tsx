@@ -127,10 +127,6 @@ export function DocentesView() {
       <div className="page-head">
         <div>
           <h1>Docentes</h1>
-          <p>
-            Identidades de los docentes con licencia. El panel nunca guarda
-            notas, cursos ni datos académicos.
-          </p>
         </div>
         <div className="page-head-actions">
           <button

@@ -182,7 +182,7 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/admin",
-    label: "Resumen",
+    label: "Inicio",
     description: "Estado general del servicio de licencias.",
   },
   {

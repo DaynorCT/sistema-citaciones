@@ -15,7 +15,6 @@ export function StatusPill({
     <span
       className={`pill pill--${status.tone}${className ? ` ${className}` : ""}`}
     >
-      <span className="dot" aria-hidden="true" />
       {status.label}
     </span>
   );

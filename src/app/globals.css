@@ -421,17 +421,10 @@ a {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  border: 1px solid transparent;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: none;
   white-space: nowrap;
-}
-
-.pill .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-pill);
-  background: currentColor;
 }
 
 .pill--success {
@@ -447,7 +440,6 @@ a {
 .pill--warning {
   background: var(--surface);
   color: var(--warning);
-  border-color: var(--warning);
 }
 
 .pill--danger {

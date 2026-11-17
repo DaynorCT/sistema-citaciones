@@ -8,7 +8,7 @@ import { DashboardView } from "./dashboard-view";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Resumen",
+  title: "Inicio",
 };
 
 export default function AdminDashboardPage() {
