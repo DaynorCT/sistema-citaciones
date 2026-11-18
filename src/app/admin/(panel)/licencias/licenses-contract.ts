@@ -19,7 +19,7 @@ export const LICENSE_STATUS_FILTERS: readonly {
   value: "" | LicenseStatus;
   label: string;
 }[] = [
-  { value: "", label: "Todas" },
+  { value: "", label: "TODAS" },
   { value: "active", label: "ACTIVOS" },
   { value: "suspended", label: "SUSPENDIDAS" },
   { value: "revoked", label: "REVOCADAS" },

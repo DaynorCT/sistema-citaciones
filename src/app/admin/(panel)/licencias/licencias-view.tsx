@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { DataTable } from "@/components/data-table";
 import { Pagination } from "@/components/pagination";
@@ -25,7 +25,15 @@ import {
 } from "@/lib/admin-ui";
 
 import { IconActionButton } from "@/components/icon-action-button";
-import { ViewIcon } from "@/components/icons";
+import {
+  CheckCircleIcon,
+  ClockIcon,
+  GridIcon,
+  PauseIcon,
+  ViewIcon,
+  XCircleIcon,
+} from "@/components/icons";
+import type { LicenseStatus } from "@/lib/admin-api";
 
 import { LicenseCreateDialog } from "./license-create-dialog";
 import { LicenseDetailDialog } from "./license-detail-dialog";
@@ -38,6 +46,17 @@ import {
   parseLicenseStatusFilter,
   parseTeacherIdFilter,
 } from "./licenses-contract";
+
+const LICENSE_FILTER_ICON: Record<
+  "" | LicenseStatus,
+  () => ReactNode
+> = {
+  "": GridIcon,
+  active: CheckCircleIcon,
+  suspended: PauseIcon,
+  revoked: XCircleIcon,
+  expired: ClockIcon,
+};
 
 /**
  * Licenses list of the panel.
@@ -120,10 +139,6 @@ export function LicenciasView({ canWrite }: { canWrite: boolean }) {
       <div className="page-head">
         <div>
           <h1>Licencias</h1>
-          <p>
-            Vigencia, estado y política de dispositivos por docente · todas las
-            acciones quedan registradas en la auditoría.
-          </p>
         </div>
         <div className="page-head-actions">
           {canWrite ? (
@@ -184,10 +199,6 @@ export function LicenciasView({ canWrite }: { canWrite: boolean }) {
 
       <section className="card" aria-labelledby="titulo-licencias">
         <div className="card-head">
-          <div>
-            <h2 id="titulo-licencias">Listado de licencias</h2>
-            <p>Filtros por estado y por docente · una fila por licencia</p>
-          </div>
         </div>
 
         <div className="toolbar">
@@ -196,19 +207,25 @@ export function LicenciasView({ canWrite }: { canWrite: boolean }) {
             role="group"
             aria-label="Filtrar licencias por estado"
           >
-            {LICENSE_STATUS_FILTERS.map((filter) => (
-              <button
-                key={filter.value || "all"}
-                type="button"
-                className="chip"
-                aria-pressed={status === filter.value}
-                onClick={() =>
-                  setParams({ status: filter.value, offset: undefined })
-                }
-              >
-                {filter.label}
-              </button>
-            ))}
+            {LICENSE_STATUS_FILTERS.map((filter) => {
+              const Icon = LICENSE_FILTER_ICON[filter.value];
+              return (
+                <button
+                  key={filter.value || "all"}
+                  type="button"
+                  className="chip"
+                  aria-pressed={status === filter.value}
+                  onClick={() =>
+                    setParams({ status: filter.value, offset: undefined })
+                  }
+                >
+                  <span className="chip-icon" aria-hidden="true">
+                    <Icon />
+                  </span>
+                  {filter.label}
+                </button>
+              );
+            })}
           </div>
 
           <div className="field field--inline">
@@ -277,7 +294,7 @@ export function LicenciasView({ canWrite }: { canWrite: boolean }) {
         {data ? (
           <>
             <DataTable
-              caption="Licencias emitidas con su docente, estado, vigencia y política de dispositivos"
+              caption=""
               rows={data.items}
               rowKey={(license) => license.id}
               empty={
@@ -337,15 +354,6 @@ export function LicenciasView({ canWrite }: { canWrite: boolean }) {
                   ),
                 },
                 {
-                  key: "estado",
-                  header: "Estado",
-                  render: (license) => (
-                    <StatusPill
-                      status={describeLicenseStatus(license.status)}
-                    />
-                  ),
-                },
-                {
                   key: "vigencia",
                   header: "Vigencia",
                   render: (license) => (
@@ -364,6 +372,15 @@ export function LicenciasView({ canWrite }: { canWrite: boolean }) {
                         license.offlineGraceHours,
                       )}
                     </span>
+                  ),
+                },
+                {
+                  key: "estado",
+                  header: "Estado",
+                  render: (license) => (
+                    <StatusPill
+                      status={describeLicenseStatus(license.status)}
+                    />
                   ),
                 },
                 {

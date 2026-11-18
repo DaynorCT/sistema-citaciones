@@ -71,7 +71,7 @@ const CODE_STATUS: Record<string, StatusDescriptor> = {
   },
   redeemed: {
     label: "CANJEADO",
-    tone: "neutral",
+    tone: "success",
     hint: "El código ya habilitó un dispositivo.",
   },
   revoked: {

@@ -17,6 +17,7 @@
   --primary-soft: #e4ebf6;
   --primary-tint: #d4e2f2;
   --ink: #172a3a;
+  --text-strong: #111827;
   --muted: #5a6b7a;
   --placeholder: #7a8894;
   --background: #f3f5f7;
@@ -25,6 +26,7 @@
   --line: #e3e7eb;
   --success: #237a57;
   --success-soft: #e4f1eb;
+  --on-success: #ffffff;
   --warning: #e86f00;
   --warning-dark: #c45c00;
   --warning-soft: #fef0e6;
@@ -32,7 +34,8 @@
   --error: #dc2626;
   --error-dark: #b91c1c;
   --error-soft: #fde8e8;
-  --on-error: #b91c1c;
+  --on-error: #ffffff;
+  --neutral-soft: #e8ecef;
   --on-primary: #ffffff;
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -203,24 +206,39 @@ a {
   border-radius: var(--radius-sm);
   font-size: 14px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-strong);
   text-decoration: none;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .nav-item:hover {
   background: var(--primary-soft);
-  color: var(--primary-dark);
+  color: var(--text-strong);
 }
 
 .nav-item[aria-current="page"] {
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--text-strong);
+}
+
+.nav-item[aria-current="page"] .nav-icon {
+  color: var(--primary-dark);
+}
+
+.nav-item:hover .nav-icon {
+  color: var(--primary-dark);
 }
 
 .nav-icon {
   flex: 0 0 auto;
   display: inline-flex;
+  color: var(--primary);
+}
+
+.nav-icon svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.5;
 }
 
 .sidebar-foot {
@@ -457,8 +475,8 @@ a {
 }
 
 .pill--warning {
-  background: var(--surface);
-  color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning-dark);
 }
 
 .pill--danger {
@@ -467,7 +485,7 @@ a {
 }
 
 .pill--neutral {
-  background: var(--field-muted);
+  background: var(--neutral-soft);
   color: var(--muted);
 }
 
@@ -493,6 +511,7 @@ a {
   font-size: 22px;
   font-weight: 700;
   line-height: 1.25;
+  color: var(--text-strong);
 }
 
 .page-head p {
@@ -625,24 +644,40 @@ a {
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--muted);
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--field-muted);
+  color: var(--text-strong);
   border-radius: var(--radius-sm);
   padding: 8px 12px;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease,
-    border-color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.chip-icon {
+  display: inline-flex;
+  color: var(--primary);
+}
+
+.chip-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.5;
 }
 
 .chip:hover {
-  border-color: var(--primary);
-  color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--text-strong);
 }
 
 .chip[aria-pressed="true"] {
   background: var(--primary);
-  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.chip[aria-pressed="true"] .chip-icon {
   color: var(--on-primary);
 }
 

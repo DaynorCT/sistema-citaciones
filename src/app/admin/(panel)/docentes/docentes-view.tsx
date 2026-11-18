@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/confirm-dialog";
 import {
@@ -20,7 +20,12 @@ import {
   type TeacherStatus,
 } from "@/lib/admin-api";
 import { IconActionButton } from "@/components/icon-action-button";
-import { EditIcon } from "@/components/icons";
+import {
+  CheckCircleIcon,
+  EditIcon,
+  GridIcon,
+  PauseIcon,
+} from "@/components/icons";
 import { StatusSwitch } from "@/components/status-switch";
 import {
   DEFAULT_PAGE_LIMIT,
@@ -34,6 +39,15 @@ const STATUS_FILTERS: { value: "" | TeacherStatus; label: string }[] = [
   { value: "active", label: "ACTIVOS" },
   { value: "suspended", label: "SUSPENDIDOS" },
 ];
+
+const TEACHER_FILTER_ICON: Record<
+  "" | TeacherStatus,
+  () => ReactNode
+> = {
+  "": GridIcon,
+  active: CheckCircleIcon,
+  suspended: PauseIcon,
+};
 
 export function DocentesView() {
   const api = useMemo(() => createAdminApiClient(), []);
@@ -158,19 +172,25 @@ export function DocentesView() {
 
         <div className="toolbar">
           <div className="chips" role="group" aria-label="Filtrar docentes por estado">
-            {STATUS_FILTERS.map((filter) => (
-              <button
-                key={filter.value || "all"}
-                type="button"
-                className="chip"
-                aria-pressed={status === filter.value}
-                onClick={() =>
-                  setParams({ status: filter.value, offset: undefined })
-                }
-              >
-                {filter.label}
-              </button>
-            ))}
+            {STATUS_FILTERS.map((filter) => {
+              const Icon = TEACHER_FILTER_ICON[filter.value];
+              return (
+                <button
+                  key={filter.value || "all"}
+                  type="button"
+                  className="chip"
+                  aria-pressed={status === filter.value}
+                  onClick={() =>
+                    setParams({ status: filter.value, offset: undefined })
+                  }
+                >
+                  <span className="chip-icon" aria-hidden="true">
+                    <Icon />
+                  </span>
+                  {filter.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 

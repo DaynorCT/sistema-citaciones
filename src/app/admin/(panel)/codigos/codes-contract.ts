@@ -18,7 +18,7 @@ export const CODE_STATUS_FILTERS: readonly {
   value: "" | ActivationCodeStatus;
   label: string;
 }[] = [
-  { value: "", label: "Todos" },
+  { value: "", label: "TODOS" },
   { value: "available", label: "SIN CANJEAR" },
   { value: "redeemed", label: "CANJEADOS" },
   { value: "revoked", label: "REVOCADOS" },

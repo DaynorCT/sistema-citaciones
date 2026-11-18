@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/confirm-dialog";
 import { DataTable } from "@/components/data-table";
@@ -20,14 +20,22 @@ import { readOffset, useListParams } from "@/components/use-list-params";
 import {
   createAdminApiClient,
   type ActivationCode,
+  type ActivationCodeStatus,
 } from "@/lib/admin-api";
 import {
+  CheckCircleIcon,
+  ClockIcon,
+  CodeIcon,
+  GridIcon,
+  XCircleIcon,
+} from "@/components/icons";
+import {
   describeCodeStatus,
-  describeLicenseStatus,
   formatDate,
   formatDateTime,
 } from "@/lib/admin-ui";
 
+import { CodeCreateDialog, CodeCreatedDialog } from "./code-dialogs";
 import {
   CODE_STATUS_FILTERS,
   buildCodeListQuery,
@@ -36,6 +44,14 @@ import {
   parseCreateCodeForm,
   parseLicenseIdFilter,
 } from "./codes-contract";
+
+const CODE_FILTER_ICON: Record<"" | ActivationCodeStatus, () => ReactNode> = {
+  "": GridIcon,
+  available: CodeIcon,
+  redeemed: CheckCircleIcon,
+  revoked: XCircleIcon,
+  expired: ClockIcon,
+};
 
 /**
  * Activation-codes list of the panel.
@@ -168,21 +184,18 @@ export function CodesView({ canWrite }: { canWrite: boolean }) {
       <div className="page-head">
         <div>
           <h1>Códigos de activación</h1>
-          <p>
-            Códigos de un solo uso por licencia · consulta su estado, expira
-            su vigencia y revoca los que todavía no fueron canjeados.
-          </p>
         </div>
         <div className="page-head-actions">
           {canWrite ? (
             <button
               type="button"
               className="btn btn--primary"
-              onClick={() => setCreating((value) => !value)}
-              aria-expanded={creating}
-              aria-controls="formulario-nuevo-codigo"
+              onClick={() => {
+                setFormError(null);
+                setCreating(true);
+              }}
             >
-              {creating ? "Cerrar formulario" : "Generar código"}
+              Generar código
             </button>
           ) : null}
         </div>
@@ -203,182 +216,60 @@ export function CodesView({ canWrite }: { canWrite: boolean }) {
         <Notice tone="error" message={notice.message} />
       ) : null}
 
-      {createdCode ? (
-        <section className="card" aria-labelledby="titulo-codigo-nuevo">
-          <div className="card-head">
-            <div>
-              <h2 id="titulo-codigo-nuevo">Código generado</h2>
-              <p>Entrega este valor a la persona que canjeará el código</p>
-            </div>
-          </div>
-
-          <div className="notice notice--info" role="status" aria-live="polite">
-            <strong>Copia el código ahora.</strong> Este valor se muestra una
-            sola vez. Después de cerrar este aviso, el panel no volverá a
-            mostrarlo.
-          </div>
-
-          <div className="list-item">
-            <div className="list-item-top">
-              <code className="mono">{createdCode}</code>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={() => void copyCreatedCode()}
-              >
-                Copiar código
-              </button>
-            </div>
-          </div>
-
-          {copyNotice ? (
-            <InlineNotice tone={copyNotice.tone} message={copyNotice.message} />
-          ) : null}
-
-          <div className="row-actions">
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => {
-                setCreatedCode(null);
-                setCopyNotice(null);
-              }}
-            >
-              Ya lo copié; cerrar aviso
-            </button>
-          </div>
-        </section>
+      {canWrite ? (
+        <CodeCreateDialog
+          open={creating}
+          pending={action.pending}
+          directory={directory ?? undefined}
+          directoryError={directoryError}
+          directoryLoading={directoryLoading}
+          formError={formError}
+          onClose={() => {
+            setCreating(false);
+            setFormError(null);
+          }}
+          onReloadDirectory={reloadDirectory}
+          onSubmit={createCode}
+        />
       ) : null}
 
-      {creating && canWrite ? (
-        <section
-          className="card"
-          id="formulario-nuevo-codigo"
-          aria-labelledby="titulo-nuevo-codigo"
-        >
-          <div className="card-head">
-            <div>
-              <h2 id="titulo-nuevo-codigo">Generar código</h2>
-              <p>Selecciona la licencia que recibirá el código</p>
-            </div>
-          </div>
-
-          {directoryError ? (
-            <ErrorState
-              title="No se pudieron cargar las licencias"
-              message={directoryError}
-              action={
-                <button
-                  type="button"
-                  className="btn btn--secondary"
-                  onClick={reloadDirectory}
-                >
-                  Reintentar
-                </button>
-              }
-            />
-          ) : null}
-
-          {directoryLoading ? (
-            <LoadingState label="Cargando licencias disponibles…" />
-          ) : null}
-
-          {!directoryLoading && !directoryError && licenses.length === 0 ? (
-            <InlineNotice
-              tone="info"
-              message="No hay licencias disponibles. Primero debes emitir una licencia."
-            />
-          ) : null}
-
-          <form
-            className="toolbar"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void createCode(event.currentTarget);
-            }}
-            aria-busy={action.pending}
-          >
-            <div className="field">
-              <label htmlFor="code-license">Licencia</label>
-              <select
-                id="code-license"
-                name="licenseId"
-                required
-                disabled={
-                  action.pending ||
-                  directoryLoading ||
-                  directoryError !== null ||
-                  licenses.length === 0
-                }
-              >
-                <option value="">Selecciona una licencia</option>
-                {licenses.map((license) => (
-                  <option key={license.id} value={license.id}>
-                    {license.id} · {describeLicenseStatus(license.status).label}
-                    {license.endsAt ? ` · vence ${formatDate(license.endsAt)}` : ""}
-                  </option>
-                ))}
-              </select>
-              {directory?.hasMore ? (
-                <p className="hint">
-                  Se muestran las primeras licencias del directorio. Revisa el
-                  catálogo de licencias para identificar las restantes.
-                </p>
-              ) : null}
-            </div>
-
-            <div className="field">
-              <label htmlFor="code-expires-at">Expira el (opcional)</label>
-              <input id="code-expires-at" name="expiresAt" type="date" />
-              <p className="hint">
-                Si lo dejas vacío, el código vence dentro de 30 días.
-              </p>
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn--primary"
-              disabled={
-                action.pending ||
-                directoryLoading ||
-                directoryError !== null ||
-                licenses.length === 0
-              }
-              aria-busy={action.pending}
-            >
-              {action.pending ? "Generando…" : "Generar código"}
-            </button>
-          </form>
-        </section>
-      ) : null}
+      <CodeCreatedDialog
+        open={createdCode !== null}
+        code={createdCode}
+        copyNotice={copyNotice}
+        onCopy={copyCreatedCode}
+        onClose={() => {
+          setCreatedCode(null);
+          setCopyNotice(null);
+        }}
+      />
 
       <section className="card" aria-labelledby="titulo-codigos">
-        <div className="card-head">
-          <div>
-            <h2 id="titulo-codigos">Listado de códigos</h2>
-            <p>Filtros por estado y licencia · el texto plano no se vuelve a listar</p>
-          </div>
-        </div>
-
         <div className="toolbar">
           <div
             className="chips"
             role="group"
             aria-label="Filtrar códigos por estado"
           >
-            {CODE_STATUS_FILTERS.map((filter) => (
-              <button
-                key={filter.value || "all"}
-                type="button"
-                className="chip"
-                aria-pressed={status === filter.value}
-                onClick={() =>
-                  setParams({ status: filter.value, offset: undefined })
-                }
-              >
-                {filter.label}
-              </button>
-            ))}
+            {CODE_STATUS_FILTERS.map((filter) => {
+              const Icon = CODE_FILTER_ICON[filter.value];
+              return (
+                <button
+                  key={filter.value || "all"}
+                  type="button"
+                  className="chip"
+                  aria-pressed={status === filter.value}
+                  onClick={() =>
+                    setParams({ status: filter.value, offset: undefined })
+                  }
+                >
+                  <span className="chip-icon" aria-hidden="true">
+                    <Icon />
+                  </span>
+                  {filter.label}
+                </button>
+              );
+            })}
           </div>
 
           <div className="field field--inline">
@@ -448,7 +339,7 @@ export function CodesView({ canWrite }: { canWrite: boolean }) {
         {data ? (
           <>
             <DataTable
-              caption="Códigos de activación con su licencia, estado y vigencia"
+              caption=""
               rows={data.items}
               rowKey={(code) => code.id}
               empty={
@@ -494,13 +385,6 @@ export function CodesView({ canWrite }: { canWrite: boolean }) {
                   ),
                 },
                 {
-                  key: "estado",
-                  header: "Estado",
-                  render: (code) => (
-                    <StatusPill status={describeCodeStatus(code.status)} />
-                  ),
-                },
-                {
                   key: "expiracion",
                   header: "Expira",
                   render: (code) => (
@@ -523,6 +407,13 @@ export function CodesView({ canWrite }: { canWrite: boolean }) {
                     <span className="cell-muted">
                       {formatDateTime(code.createdAt)}
                     </span>
+                  ),
+                },
+                {
+                  key: "estado",
+                  header: "Estado",
+                  render: (code) => (
+                    <StatusPill status={describeCodeStatus(code.status)} />
                   ),
                 },
                 {
