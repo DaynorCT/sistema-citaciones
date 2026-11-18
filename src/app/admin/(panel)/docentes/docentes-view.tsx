@@ -239,19 +239,19 @@ export function DocentesView() {
                   ),
                 },
                 {
-                  key: "estado",
-                  header: "Estado",
-                  render: (teacher) => (
-                    <StatusPill status={describeTeacherStatus(teacher.status)} />
-                  ),
-                },
-                {
                   key: "alta",
                   header: "Alta",
                   render: (teacher) => (
                     <span className="cell-muted">
                       {formatDate(teacher.createdAt)}
                     </span>
+                  ),
+                },
+                {
+                  key: "estado",
+                  header: "Estado",
+                  render: (teacher) => (
+                    <StatusPill status={describeTeacherStatus(teacher.status)} />
                   ),
                 },
                 {
