@@ -6,7 +6,7 @@ import { ConfirmDialog, type ConfirmRequest } from "@/components/confirm-dialog"
 import { DataTable } from "@/components/data-table";
 import { Pagination } from "@/components/pagination";
 import { StatusPill } from "@/components/status-pill";
-import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { EmptyState, ErrorState, InlineNotice, LoadingState } from "@/components/states";
 import { useAdminAction } from "@/components/use-admin-action";
 import { useAdminQuery } from "@/components/use-admin-query";
 import { readOffset, useListParams } from "@/components/use-list-params";
@@ -35,7 +35,6 @@ export function DevicesView({ canWrite }: { canWrite: boolean }) {
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [pendingKind, setPendingKind] = useState<"revoke" | "release" | null>(null);
-  const [notice, setNotice] = useState("");
   const action = useAdminAction();
 
   const query = useMemo(
@@ -59,15 +58,13 @@ export function DevicesView({ canWrite }: { canWrite: boolean }) {
   );
 
   async function transition(device: Activation, kind: "revoke" | "release") {
-    setPendingId(device.id);
-    setPendingKind(kind);
     try {
-      if (kind === "revoke") await api.revokeActivation(device.id);
-      else await api.releaseActivation(device.id);
-      setNotice(kind === "revoke" ? "Dispositivo revocado." : "Dispositivo liberado.");
-      devices.reload();
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "No se pudo completar la operación.");
+      await action.run(async () => {
+        if (kind === "revoke") await api.revokeActivation(device.id);
+        else await api.releaseActivation(device.id);
+        devices.reload();
+        return kind === "revoke" ? "Dispositivo revocado." : "Dispositivo liberado.";
+      });
     } finally {
       setPendingId(null);
       setPendingKind(null);
@@ -133,7 +130,12 @@ export function DevicesView({ canWrite }: { canWrite: boolean }) {
           </form>
         </div>
 
-        <div aria-live="polite">{notice ? <p className="notice notice--success">{notice}</p> : null}</div>
+        <div aria-live="polite">
+          <InlineNotice
+            tone={action.notice?.tone ?? "ok"}
+            message={action.notice?.message ?? null}
+          />
+        </div>
 
         <DataTable
           caption="Dispositivos activados"
@@ -178,8 +180,12 @@ export function DevicesView({ canWrite }: { canWrite: boolean }) {
 
       <ConfirmDialog
         request={confirm}
-        pending={action.pending || pendingId !== null}
-        onCancel={() => setConfirm(null)}
+        pending={action.pending}
+        onCancel={() => {
+          setConfirm(null);
+          setPendingId(null);
+          setPendingKind(null);
+        }}
         onConfirm={() => {
           const target = rows.find((row) => row.id === pendingId);
           if (!target || !pendingKind) return;

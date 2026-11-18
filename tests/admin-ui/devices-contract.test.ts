@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -37,6 +38,17 @@ describe("devices contract", () => {
       licenseId: "license-1",
       teacherId: "teacher-1",
     });
+  });
+
+  it("keeps the device confirmation actionable until the mutation actually starts", () => {
+    const source = readFileSync(
+      new URL("../../src/app/admin/(panel)/dispositivos/devices-view.tsx", import.meta.url),
+      "utf8",
+    );
+
+    expect(source).not.toContain("pending={action.pending || pendingId !== null}");
+    expect(source).toContain("pending={action.pending}");
+    expect(source).toMatch(/await action\.run\(async \(\) => \{/);
   });
 
   it("loads a bounded teacher directory and reports remaining pages", async () => {
