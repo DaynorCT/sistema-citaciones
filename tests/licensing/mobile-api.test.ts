@@ -102,6 +102,61 @@ describe("mobile licensing API", () => {
     expect(statusResponse.headers.get("cache-control")).toBe("no-store");
   });
 
+  it("enforces a suspended license on direct mobile API calls", async () => {
+    const runtime = createRuntime(fixture);
+    const activeCode = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+    const redeemed = await handleRedeem(
+      redeemRequest(activeCode.code),
+      runtime,
+    );
+    const redeemedBody = (await redeemed.json()) as { activationToken: string };
+    expect(redeemed.status).toBe(200);
+
+    fixture.licenseService.suspend(fixture.licenseId, TEST_ACTOR);
+
+    const status = await handleStatus(
+      statusRequest(redeemedBody.activationToken),
+      runtime,
+    );
+    const statusBody = (await status.json()) as {
+      status: string;
+      licenseStatus: string;
+      version: number;
+    };
+    expect(status.status).toBe(200);
+    expect(statusBody.status).toBe("SUSPENDED");
+    expect(statusBody.licenseStatus).toBe("SUSPENDED");
+    expect(statusBody.version).toBe(3);
+
+    const recovery = await handleRecover(
+      recoverRequest(activeCode.code),
+      runtime,
+    );
+    expect(recovery.status).toBe(403);
+    expect(await recovery.json()).toEqual({ code: "LICENSE_NOT_ACTIVE" });
+
+    const unusedCode = fixture.codeService.create(
+      { licenseId: fixture.licenseId },
+      TEST_ACTOR,
+    );
+    const redemption = await handleRedeem(
+      redeemRequest(unusedCode.code),
+      runtime,
+    );
+    expect(redemption.status).toBe(403);
+    expect(await redemption.json()).toEqual({ code: "LICENSE_NOT_ACTIVE" });
+
+    fixture.licenseService.reactivate(fixture.licenseId, TEST_ACTOR);
+    const recovered = await handleRecover(
+      recoverRequest(activeCode.code),
+      runtime,
+    );
+    expect(recovered.status).toBe(200);
+  });
+
   it("returns stable errors for unknown keys, invalid codes, and missing tokens", async () => {
     const runtime = createRuntime(fixture);
     const unknownKey = await handleRedeem(
