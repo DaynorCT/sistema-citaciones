@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 import type { Administrator } from "@/lib/admin-api";
 import { describeRole, visibleNavItems } from "@/lib/admin-ui";
 
+import { AdminUserMenu } from "./admin-user-menu";
+
 import {
   AdministratorsIcon,
   AuditIcon,
@@ -16,7 +18,6 @@ import {
   LicenseIcon,
   TeachersIcon,
 } from "./icons";
-import { LogoutButton } from "./logout-button";
 
 const NAV_ICONS: Record<string, () => ReactNode> = {
   "/admin": GridIcon,
@@ -50,7 +51,6 @@ export function AdminShell({
 }) {
   const pathname = usePathname() ?? "/admin";
   const items = visibleNavItems(administrator.role);
-  const current = items.find((item) => isCurrent(pathname, item.href));
 
   return (
     <>
@@ -102,15 +102,8 @@ export function AdminShell({
 
         <div className="main">
           <header className="topbar">
-            <p className="breadcrumb">
-              SIDN / Administración /{" "}
-              <strong>{current?.label ?? "Panel"}</strong>
-            </p>
             <div className="topbar-spacer" />
-            <p className="cell-muted">
-              {administrator.email} · {describeRole(administrator.role)}
-            </p>
-            <LogoutButton />
+            <AdminUserMenu administrator={administrator} />
           </header>
 
           <main className="content" id="contenido">

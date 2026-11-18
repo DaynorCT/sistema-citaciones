@@ -10,19 +10,26 @@ export function IconActionButton({
   label,
   onClick,
   tone = "default",
+  disabled = false,
   children,
 }: {
   label: string;
   onClick: () => void;
-  tone?: "default" | "warning";
+  tone?: "default" | "warning" | "danger";
+  disabled?: boolean;
   children: ReactNode;
 }) {
   return (
     <button
       type="button"
       className={`icon-action${
-        tone === "warning" ? " icon-action--warning" : ""
+        tone === "warning"
+          ? " icon-action--warning"
+          : tone === "danger"
+            ? " icon-action--danger"
+            : ""
       }`}
+      disabled={disabled}
       title={label}
       aria-label={label}
       onClick={onClick}

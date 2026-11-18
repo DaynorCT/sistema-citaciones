@@ -29,8 +29,10 @@ export function parseAdministratorForm(
   const role = (values.role ?? "admin") as AdminRoleName;
   const password = values.password ?? "";
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-    return { ok: false, error: "Ingresa un correo electrónico válido." };
+  if (mode === "create") {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      return { ok: false, error: "Ingresa un correo electrónico válido." };
+    }
   }
   if (!name || name.length > 200) {
     return { ok: false, error: "Ingresa un nombre de hasta 200 caracteres." };

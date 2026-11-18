@@ -98,7 +98,7 @@ export function DashboardView() {
           </p>
         </div>
         <div className="kpi">
-          <p className="kpi-label">Dispositivos activados</p>
+          <p className="kpi-label">Dispositivos activos</p>
           <p className="kpi-value">{formatNumber(summary.activations.active)}</p>
           <p className="kpi-delta kpi-delta--neutral">
             {formatNumber(summary.activations.revoked)} revocados ·{" "}
@@ -148,7 +148,7 @@ export function DashboardView() {
                 <StatusPill status={describeActivationStatus("active")} />
               </div>
               <p>
-                {formatNumber(summary.activations.active)} activados ·{" "}
+                {formatNumber(summary.activations.active)} activos ·{" "}
                 {formatNumber(summary.activations.revoked)} revocados ·{" "}
                 {formatNumber(summary.activations.released)} liberados ·{" "}
                 {formatNumber(summary.activations.expired)} vencidos

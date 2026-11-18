@@ -10,7 +10,7 @@ export const ACTIVATION_STATUS_FILTERS: readonly {
   label: string;
 }[] = [
   { value: "", label: "Todos" },
-  { value: "active", label: "ACTIVADOS" },
+  { value: "active", label: "ACTIVOS" },
   { value: "revoked", label: "REVOCADOS" },
   { value: "released", label: "LIBERADOS" },
   { value: "expired", label: "VENCIDOS" },

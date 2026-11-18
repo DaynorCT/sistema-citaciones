@@ -33,5 +33,6 @@ describe("administrator panel contract", () => {
       error: "La contraseña debe tener al menos 12 caracteres.",
     });
     expect(parseAdministratorForm({ email: "a@b.com", name: "A", role: "admin" }, "edit").ok).toBe(true);
+    expect(parseAdministratorForm({ name: "A", role: "admin" }, "edit").ok).toBe(true);
   });
 });

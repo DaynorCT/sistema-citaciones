@@ -88,7 +88,7 @@ const CODE_STATUS: Record<string, StatusDescriptor> = {
 
 const ACTIVATION_STATUS: Record<string, StatusDescriptor> = {
   active: {
-    label: "ACTIVADO",
+    label: "ACTIVO",
     tone: "success",
     hint: "El dispositivo conserva el acceso.",
   },

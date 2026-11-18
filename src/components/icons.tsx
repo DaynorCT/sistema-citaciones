@@ -79,6 +79,33 @@ export function AdministratorsIcon() {
   );
 }
 
+export function UserIcon() {
+  return (
+    <svg {...base}>
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
+  );
+}
+
+export function MailIcon() {
+  return (
+    <svg {...base}>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
+    </svg>
+  );
+}
+
+export function LogOutIcon() {
+  return (
+    <svg {...base}>
+      <path d="M10 17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
+      <path d="M14 12h8M17 9l3 3-3 3" />
+    </svg>
+  );
+}
+
 export function ViewIcon() {
   return (
     <svg {...base}>
@@ -135,6 +162,17 @@ export function ClockIcon() {
     <svg {...base}>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+
+/** Liberar cupo: desvincular el dispositivo de la licencia. */
+export function UnlinkIcon() {
+  return (
+    <svg {...base}>
+      <path d="M10 7 8.6 8.4a4 4 0 1 0 5.7 5.7L16 13" />
+      <path d="m14 11 1.4 1.4a4 4 0 0 1-5.7 5.7L8 17" />
+      <path d="m15 9 4-4M4 20l3-3" />
     </svg>
   );
 }

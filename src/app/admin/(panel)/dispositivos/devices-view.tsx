@@ -16,6 +16,8 @@ import {
   type ActivationStatus,
   type Teacher,
 } from "@/lib/admin-api";
+import { IconActionButton } from "@/components/icon-action-button";
+import { UnlinkIcon, XCircleIcon } from "@/components/icons";
 import { describeActivationStatus, formatDateTime } from "@/lib/admin-ui";
 import {
   ACTIVATION_STATUS_FILTERS,
@@ -138,7 +140,7 @@ export function DevicesView({ canWrite }: { canWrite: boolean }) {
         </div>
 
         <DataTable
-          caption="Dispositivos activados"
+          caption="Dispositivos activos"
           rows={rows}
           rowKey={(row) => row.id}
           empty={<EmptyState title="No hay dispositivos" message="Todavía no se canjearon códigos en esta instalación." />}
@@ -146,31 +148,44 @@ export function DevicesView({ canWrite }: { canWrite: boolean }) {
             { key: "device", header: "Dispositivo", render: (row) => (
               <><strong>{row.deviceName ?? "Dispositivo sin nombre"}</strong><p className="cell-muted">{row.appVersion ? `SIDN ${row.appVersion}` : "Versión desconocida"}</p></>
             ) },
-            { key: "status", header: "Estado", render: (row) => <StatusPill status={describeActivationStatus(row.status)} /> },
             { key: "activated", header: "Activación", render: (row) => formatDateTime(row.activatedAt) },
             { key: "verified", header: "Última verificación", render: (row) => formatDateTime(row.lastVerifiedAt) },
+            { key: "status", header: "Estado", render: (row) => <StatusPill status={describeActivationStatus(row.status)} /> },
             { key: "actions", header: "Acciones", render: (row) => canWrite && row.status === "active" ? (
               <div className="row-actions">
-                <button className="btn btn--warning btn--sm" onClick={() => {
-                  setPendingId(row.id);
-                  setPendingKind("revoke");
-                  setConfirm({
-                    title: "Revocar dispositivo",
-                    description: "El dispositivo perderá el acceso a SIDN. Sus datos locales no se borran.",
-                    confirmLabel: "Revocar",
-                    tone: "danger",
-                  });
-                }}>Revocar</button>
-                <button className="btn btn--secondary btn--sm" onClick={() => {
-                  setPendingId(row.id);
-                  setPendingKind("release");
-                  setConfirm({
-                    title: "Liberar dispositivo",
-                    description: "El cupo de la licencia quedará libre para vincular otro dispositivo.",
-                    confirmLabel: "Liberar",
-                    tone: "warning",
-                  });
-                }}>Liberar</button>
+                <IconActionButton
+                  label={`Revocar el dispositivo ${row.deviceName ?? row.id}`}
+                  tone="danger"
+                  disabled={action.pending}
+                  onClick={() => {
+                    setPendingId(row.id);
+                    setPendingKind("revoke");
+                    setConfirm({
+                      title: "Revocar dispositivo",
+                      description: "El dispositivo perderá el acceso a SIDN. Sus datos locales no se borran.",
+                      confirmLabel: "Revocar",
+                      tone: "danger",
+                    });
+                  }}
+                >
+                  <XCircleIcon />
+                </IconActionButton>
+                <IconActionButton
+                  label={`Liberar el cupo del dispositivo ${row.deviceName ?? row.id}`}
+                  disabled={action.pending}
+                  onClick={() => {
+                    setPendingId(row.id);
+                    setPendingKind("release");
+                    setConfirm({
+                      title: "Liberar dispositivo",
+                      description: "El cupo de la licencia quedará libre para vincular otro dispositivo.",
+                      confirmLabel: "Liberar",
+                      tone: "warning",
+                    });
+                  }}
+                >
+                  <UnlinkIcon />
+                </IconActionButton>
               </div>
             ) : <span className="cell-muted">—</span> },
           ]}
@@ -180,7 +195,7 @@ export function DevicesView({ canWrite }: { canWrite: boolean }) {
 
       <ConfirmDialog
         request={confirm}
-        pending={action.pending}
+        pending={action.pending || pendingId !== null}
         onCancel={() => {
           setConfirm(null);
           setPendingId(null);
