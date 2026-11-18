@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import type { Administrator } from "@/lib/admin-api";
-import { describeRole, visibleNavItems } from "@/lib/admin-ui";
+import { visibleNavItems } from "@/lib/admin-ui";
 
 import { AdminUserMenu } from "./admin-user-menu";
 
@@ -90,14 +90,6 @@ export function AdminShell({
               })}
             </ul>
           </nav>
-
-          <div className="sidebar-foot">
-            <p>Sesión de administración</p>
-            <strong>{administrator.name}</strong>
-            <p>
-              Rol: {describeRole(administrator.role)} · sesión activa
-            </p>
-          </div>
         </aside>
 
         <div className="main">
@@ -105,15 +97,9 @@ export function AdminShell({
             <div className="topbar-spacer" />
             <AdminUserMenu administrator={administrator} />
           </header>
-
           <main className="content" id="contenido">
             {children}
           </main>
-
-          <footer className="page-foot">
-            SIDN · Panel administrativo de licencias · todas las acciones quedan
-            registradas en la auditoría.
-          </footer>
         </div>
       </div>
     </>
