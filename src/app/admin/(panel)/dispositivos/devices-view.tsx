@@ -195,7 +195,7 @@ export function DevicesView({ canWrite }: { canWrite: boolean }) {
 
       <ConfirmDialog
         request={confirm}
-        pending={action.pending || pendingId !== null}
+        pending={action.pending}
         onCancel={() => {
           setConfirm(null);
           setPendingId(null);
