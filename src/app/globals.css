@@ -419,16 +419,6 @@ a {
   justify-content: center;
 }
 
-.user-menu-logout .btn-icon {
-  display: inline-flex;
-  color: currentColor;
-}
-
-.user-menu-logout .btn-icon svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 2.25;
-}
 
 .content {
   padding: var(--space-xl);
@@ -506,6 +496,18 @@ a {
 .btn:disabled {
   cursor: not-allowed;
   opacity: 0.65;
+}
+
+.btn-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: currentColor;
+}
+
+.btn-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.25;
 }
 
 .btn--primary {
@@ -670,9 +672,24 @@ a {
 }
 
 .kpi-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
+}
+
+.kpi-label__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--primary);
+}
+
+.kpi-label__icon svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.35;
 }
 
 .kpi-value {
@@ -702,6 +719,77 @@ a {
 
 .kpi-delta--danger {
   color: var(--error);
+}
+
+.card-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.card-head-title__icon {
+  display: inline-flex;
+  color: var(--primary);
+}
+
+.card-head-title__icon svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.35;
+}
+
+.dashboard-list-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dashboard-list-title__icon {
+  display: inline-flex;
+  color: var(--primary);
+}
+
+.dashboard-list-title__icon svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.35;
+}
+
+.dashboard-status-list .list-item p {
+  margin-top: 0;
+}
+
+.dashboard-stat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+  margin-top: var(--space-sm);
+}
+
+.dashboard-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--primary-dark);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+}
+
+.dashboard-stat-chip__icon {
+  display: inline-flex;
+  color: var(--primary);
+}
+
+.dashboard-stat-chip__icon svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.25;
+  opacity: 0.9;
 }
 
 .split {
@@ -1189,7 +1277,8 @@ tbody tr:last-child td {
 
 @media (min-width: 800px) {
   .dialog--panel .split.dialog-license-split {
-    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+    gap: var(--space-md);
   }
 }
 
@@ -1223,9 +1312,201 @@ tbody tr:last-child td {
 }
 
 .license-data-box__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
   margin-bottom: var(--space-md);
   padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--line);
+}
+
+.license-data-box--flat {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.license-data-box__intro {
+  min-width: 0;
+}
+
+.license-detail-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.license-detail-eyebrow__icon {
+  display: inline-flex;
+  color: var(--primary);
+}
+
+.license-detail-eyebrow__icon svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+}
+
+.license-detail-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-strong);
+  line-height: 1.25;
+}
+
+.license-detail-validity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.license-detail-validity__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.license-detail-validity__icon svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.25;
+}
+
+.license-detail-dl {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 10.5rem) minmax(0, 1fr);
+  column-gap: var(--space-md);
+  row-gap: var(--space-sm);
+  margin: 0;
+}
+
+.license-detail-dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.license-detail-dt__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.license-detail-dt__icon svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.25;
+}
+
+.license-detail-dl dt {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 6px 0;
+}
+
+.license-detail-dl dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+  text-align: right;
+  padding: 6px 0;
+  min-width: 0;
+}
+
+.license-detail-dd--id {
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.license-detail-dd-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.license-detail-sep {
+  color: var(--muted);
+}
+
+.license-detail-dd-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-end;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.license-detail-revoked {
+  color: var(--error);
+  font-weight: 500;
+}
+
+.license-detail-rail .license-detail-rail-card {
+  padding: var(--space-md);
+}
+
+.license-detail-rail .row-actions {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.license-detail-rail .row-actions .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.license-rail-head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.license-rail-head__icon {
+  display: inline-flex;
+  color: var(--primary);
+}
+
+.license-rail-head__icon svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.35;
+}
+
+.card-head--compact {
+  margin-bottom: var(--space-md);
+}
+
+.card-head--compact h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-strong);
 }
 
 .license-data-box__list {

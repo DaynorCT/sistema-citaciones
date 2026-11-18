@@ -4,6 +4,17 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/confirm-dialog";
+import {
+  AuditIcon,
+  ClockIcon,
+  DeviceIcon,
+  LicenseIcon,
+  MailIcon,
+  PauseIcon,
+  PlayIcon,
+  TeachersIcon,
+  XCircleIcon,
+} from "@/components/icons";
 import { StatusPill } from "@/components/status-pill";
 import {
   ErrorState,
@@ -13,9 +24,9 @@ import {
 } from "@/components/states";
 import { useAdminAction } from "@/components/use-admin-action";
 import { useAdminQuery } from "@/components/use-admin-query";
-import { createAdminApiClient } from "@/lib/admin-api";
+import { createAdminApiClient, type LicenseDetail } from "@/lib/admin-api";
+import type { StatusDescriptor } from "@/lib/admin-ui";
 import {
-  describeLicensePolicy,
   describeLicenseStatus,
   describeValidity,
   formatDateTime,
@@ -29,14 +40,123 @@ import {
   suggestExtendedEnd,
 } from "./licenses-contract";
 
-function Detail({ label, children }: { label: string; children: ReactNode }) {
+function DetailDt({ icon, children }: { icon: ReactNode; children: string }) {
   return (
-    <li className="list-item">
-      <div className="list-item-top">
-        <strong>{label}</strong>
-      </div>
+    <dt>
+      <span className="license-detail-dt">
+        <span className="license-detail-dt__icon" aria-hidden>
+          {icon}
+        </span>
+        {children}
+      </span>
+    </dt>
+  );
+}
+
+function RailTitle({ icon, children }: { icon: ReactNode; children: string }) {
+  return (
+    <span className="license-rail-head">
+      <span className="license-rail-head__icon" aria-hidden>
+        {icon}
+      </span>
       {children}
-    </li>
+    </span>
+  );
+}
+
+function LicenseDataPanel({
+  license,
+  status,
+  fieldPrefix,
+  variant,
+}: {
+  license: LicenseDetail;
+  status: StatusDescriptor;
+  fieldPrefix: string;
+  variant: "page" | "dialog";
+}) {
+  const teacher = license.teacher;
+
+  return (
+    <section
+      className={
+        variant === "dialog" ? "license-data-card--dialog" : "card license-detail-data"
+      }
+      aria-labelledby={
+        variant === "page" ? `titulo-detalle-${fieldPrefix}` : undefined
+      }
+    >
+      <div
+        className={`license-data-box${
+          variant === "dialog" ? " license-data-box--flat" : ""
+        }`}
+      >
+        <div className="license-data-box__head">
+          <div className="license-data-box__intro">
+            {variant === "page" ? (
+              <h2 id={`titulo-detalle-${fieldPrefix}`} className="sr-only">
+                Datos de la licencia
+              </h2>
+            ) : null}
+            <p className="license-detail-eyebrow">
+              <span className="license-detail-eyebrow__icon" aria-hidden>
+                <TeachersIcon />
+              </span>
+              Docente
+            </p>
+            <h3 className="license-detail-title">
+              {teacher?.displayName ?? "Docente no registrado"}
+            </h3>
+            <p className="license-detail-validity">
+              <span className="license-detail-validity__icon" aria-hidden>
+                <ClockIcon />
+              </span>
+              {describeValidity(license.startsAt, license.endsAt)}
+            </p>
+          </div>
+          <StatusPill status={status} />
+        </div>
+
+        <dl className="license-detail-dl">
+          <DetailDt icon={<LicenseIcon />}>Identificador</DetailDt>
+          <dd className="mono license-detail-dd--id">{license.id}</dd>
+          {teacher ? (
+            <>
+              <DetailDt icon={<MailIcon />}>Correo</DetailDt>
+              <dd>{teacher.email ?? "Sin correo"}</dd>
+              <DetailDt icon={<TeachersIcon />}>Id. docente</DetailDt>
+              <dd className="mono">{teacher.id}</dd>
+            </>
+          ) : null}
+          <DetailDt icon={<ClockIcon />}>Vigencia</DetailDt>
+          <dd className="license-detail-dd-inline">
+            {formatDateTime(license.startsAt)}
+            <span className="license-detail-sep" aria-hidden>
+              →
+            </span>
+            {formatDateTime(license.endsAt)}
+          </dd>
+          <DetailDt icon={<DeviceIcon />}>Dispositivos</DetailDt>
+          <dd>{formatNumber(license.maxDevices)} máximo</dd>
+          <DetailDt icon={<ClockIcon />}>Gracia offline</DetailDt>
+          <dd>{formatNumber(license.offlineGraceHours)} h</dd>
+          <DetailDt icon={<LicenseIcon />}>Versión</DetailDt>
+          <dd>{formatNumber(license.version)}</dd>
+          <DetailDt icon={<AuditIcon />}>Registro</DetailDt>
+          <dd>
+            <span className="license-detail-dd-stack">
+              <span>Alta {formatDateTime(license.createdAt)}</span>
+              <span>Actualización {formatDateTime(license.updatedAt)}</span>
+              {license.revokedAt ? (
+                <span className="license-detail-revoked">
+                  Revocada {formatDateTime(license.revokedAt)}
+                </span>
+              ) : null}
+            </span>
+          </dd>
+        </dl>
+      </div>
+    </section>
   );
 }
 
@@ -222,8 +342,8 @@ export function LicenseDetailBody({
       {variant === "page" ? (
         <div className="page-head">
           <div>
-            <h1>Detalle de la licencia</h1>
-            <p className="mono">{license.id}</p>
+            <h1>{teacher?.displayName ?? "Detalle de la licencia"}</h1>
+            <p>{describeValidity(license.startsAt, license.endsAt)}</p>
           </div>
           <div className="page-head-actions">
             <StatusPill status={status} />
@@ -244,79 +364,22 @@ export function LicenseDetailBody({
       {formError ? <Notice tone="error" message={formError.message} /> : null}
 
       <div className={variant === "dialog" ? "split dialog-license-split" : "split"}>
-        <section className="card" aria-labelledby={`titulo-detalle-${fieldPrefix}`}>
-          <ul className="list">
-            <Detail label="Profesor">
-              <br />
-              {teacher ? (
-                <>
-                  <div className="list-item-top">
-                    <strong>{teacher.displayName}</strong>
-                  </div>
-                  <p>{teacher.email ?? "Sin correo registrado"}</p>
-                  <p className="mono">{teacher.id}</p>
-                </>
-              ) : (
-                <p>El docente de esta licencia ya no está registrado.</p>
-              )}
-            </Detail>
+        <LicenseDataPanel
+          license={license}
+          status={status}
+          fieldPrefix={fieldPrefix}
+          variant={variant}
+        />
 
-            <Detail label="Estado">
-              <div className="list-item-top">
-                <StatusPill status={status} />
-              </div>
-              <p>{status.hint}</p>
-            </Detail>
-
-            <Detail label="Vigencia">
-              <p>{describeValidity(license.startsAt, license.endsAt)}</p>
-              <p>
-                Inicio {formatDateTime(license.startsAt)} · fin{" "}
-                {formatDateTime(license.endsAt)}
-              </p>
-            </Detail>
-
-            <Detail label="Versión">
-              <p>{formatNumber(license.version)}</p>
-              <p>
-                Cada cambio de estado, vigencia o política incrementa la versión
-                que recibe la app.
-              </p>
-            </Detail>
-
-            <Detail label="Dispositivos y gracia offline">
-              <p>
-                {describeLicensePolicy(
-                  license.maxDevices,
-                  license.offlineGraceHours,
-                )}
-              </p>
-              <p>
-                {formatNumber(license.maxDevices)} dispositivo(s) como máximo ·{" "}
-                {formatNumber(license.offlineGraceHours)} h de margen sin
-                conexión.
-              </p>
-            </Detail>
-
-            <Detail label="Registro">
-              <p>
-                Creada {formatDateTime(license.createdAt)} · actualizada{" "}
-                {formatDateTime(license.updatedAt)}
-              </p>
-              {license.revokedAt ? (
-                <p>Revocada el {formatDateTime(license.revokedAt)}</p>
-              ) : null}
-            </Detail>
-          </ul>
-        </section>
-
-        <div className="rail">
-          <section className="card" aria-labelledby={`titulo-acciones-${fieldPrefix}`}>
-            <div className="card-head">
-              <div>
-                <h2 id={`titulo-acciones-${fieldPrefix}`}>Acciones</h2>
-                <p>Transiciones auditadas sobre la licencia</p>
-              </div>
+        <div className="rail license-detail-rail">
+          <section
+            className="card license-detail-rail-card"
+            aria-labelledby={`titulo-acciones-${fieldPrefix}`}
+          >
+            <div className="card-head card-head--compact">
+              <h2 id={`titulo-acciones-${fieldPrefix}`}>
+                <RailTitle icon={<LicenseIcon />}>Acciones</RailTitle>
+              </h2>
             </div>
 
             {!canWrite ? (
@@ -342,6 +405,9 @@ export function LicenseDetailBody({
                     onClick={requestSuspend}
                     disabled={action.pending}
                   >
+                    <span className="btn-icon" aria-hidden>
+                      <PauseIcon />
+                    </span>
                     Suspender
                   </button>
                 ) : null}
@@ -353,6 +419,9 @@ export function LicenseDetailBody({
                     disabled={action.pending}
                     aria-busy={action.pending}
                   >
+                    <span className="btn-icon" aria-hidden>
+                      <PlayIcon />
+                    </span>
                     Reactivar
                   </button>
                 ) : null}
@@ -363,6 +432,9 @@ export function LicenseDetailBody({
                     onClick={requestRevoke}
                     disabled={action.pending}
                   >
+                    <span className="btn-icon" aria-hidden>
+                      <XCircleIcon />
+                    </span>
                     Revocar
                   </button>
                 ) : null}
@@ -371,12 +443,14 @@ export function LicenseDetailBody({
           </section>
 
           {canWrite && canExtend ? (
-            <section className="card" aria-labelledby={`titulo-extender-${fieldPrefix}`}>
-              <div className="card-head">
-                <div>
-                  <h2 id={`titulo-extender-${fieldPrefix}`}>Extender vigencia</h2>
-                  <p>Nueva fecha de fin de la licencia</p>
-                </div>
+            <section
+              className="card license-detail-rail-card"
+              aria-labelledby={`titulo-extender-${fieldPrefix}`}
+            >
+              <div className="card-head card-head--compact">
+                <h2 id={`titulo-extender-${fieldPrefix}`}>
+                  <RailTitle icon={<ClockIcon />}>Extender vigencia</RailTitle>
+                </h2>
               </div>
 
               <InlineNotice
@@ -436,14 +510,14 @@ export function LicenseDetailBody({
           ) : null}
 
           {canWrite && license.status !== "revoked" ? (
-            <section className="card" aria-labelledby={`titulo-politica-${fieldPrefix}`}>
-              <div className="card-head">
-                <div>
-                  <h2 id={`titulo-politica-${fieldPrefix}`}>
-                    Política de dispositivos
-                  </h2>
-                  <p>Dispositivos simultáneos y margen sin conexión</p>
-                </div>
+            <section
+              className="card license-detail-rail-card"
+              aria-labelledby={`titulo-politica-${fieldPrefix}`}
+            >
+              <div className="card-head card-head--compact">
+                <h2 id={`titulo-politica-${fieldPrefix}`}>
+                  <RailTitle icon={<DeviceIcon />}>Política</RailTitle>
+                </h2>
               </div>
 
               <InlineNotice

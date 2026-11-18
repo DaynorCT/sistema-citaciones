@@ -24,7 +24,7 @@ export function LicenseDetailDialog({
       open
       size="panel"
       title="Detalle de la licencia"
-      description={licenseId}
+      description="Vigencia, política de dispositivos y acciones sobre la licencia."
       onClose={onClose}
       busy={busy}
     >
