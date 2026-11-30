@@ -11,6 +11,7 @@ import {
   type AdminRoleName,
   type ConfirmedTransition,
 } from "@/lib/admin-api";
+import { visibleCitacionesNavItems } from "@/lib/citaciones-ui";
 export type StatusTone = "success" | "warning" | "danger" | "info" | "neutral";
 
 export interface StatusDescriptor {
@@ -179,50 +180,12 @@ export interface NavItem {
   requiresSuperAdmin?: boolean;
 }
 
-export const NAV_ITEMS: readonly NavItem[] = [
-  {
-    href: "/admin",
-    label: "Inicio",
-    description: "Estado general del servicio de licencias.",
-  },
-  {
-    href: "/admin/docentes",
-    label: "Docentes",
-    description: "Identidades de los docentes registrados.",
-  },
-  {
-    href: "/admin/licencias",
-    label: "Licencias",
-    description: "Vigencia, estado y política de dispositivos.",
-  },
-  {
-    href: "/admin/codigos",
-    label: "Códigos",
-    description: "Códigos de activación de un solo uso.",
-  },
-  {
-    href: "/admin/dispositivos",
-    label: "Dispositivos",
-    description: "Activaciones vinculadas a una licencia.",
-  },
-  {
-    href: "/admin/auditoria",
-    label: "Auditoría",
-    description: "Historial de acciones del panel.",
-  },
-  {
-    href: "/admin/administradores",
-    label: "Administradores",
-    description: "Cuentas con acceso al panel.",
-    requiresSuperAdmin: true,
-  },
-];
+/** Menú principal del sistema de citaciones. */
+export const NAV_ITEMS: readonly NavItem[] = visibleCitacionesNavItems();
 
-/** Navigation entries visible for the given role. */
-export function visibleNavItems(role: string | null | undefined): NavItem[] {
-  return NAV_ITEMS.filter(
-    (item) => !item.requiresSuperAdmin || role === "super_admin",
-  );
+/** Entradas visibles del menú (extensible por rol en fases posteriores). */
+export function visibleNavItems(_role: string | null | undefined): NavItem[] {
+  return visibleCitacionesNavItems();
 }
 
 /** True when the role may reach the administrator management section. */

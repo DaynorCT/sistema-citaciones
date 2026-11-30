@@ -10,10 +10,8 @@ import { visibleNavItems } from "@/lib/admin-ui";
 import { AdminUserMenu } from "./admin-user-menu";
 
 import {
-  AdministratorsIcon,
   AuditIcon,
   CodeIcon,
-  DeviceIcon,
   GridIcon,
   LicenseIcon,
   TeachersIcon,
@@ -21,15 +19,13 @@ import {
 
 const NAV_ICONS: Record<string, () => ReactNode> = {
   "/admin": GridIcon,
-  "/admin/docentes": TeachersIcon,
-  "/admin/licencias": LicenseIcon,
-  "/admin/codigos": CodeIcon,
-  "/admin/dispositivos": DeviceIcon,
-  "/admin/auditoria": AuditIcon,
-  "/admin/administradores": AdministratorsIcon,
+  "/admin/nueva-citacion": CodeIcon,
+  "/admin/historial": AuditIcon,
+  "/admin/plantillas": LicenseIcon,
+  "/admin/configuracion": TeachersIcon,
 };
 
-const SECTION_LABEL = "Operación";
+const SECTION_LABEL = "Citaciones";
 
 function isCurrent(pathname: string, href: string): boolean {
   if (href === "/admin") return pathname === "/admin";
@@ -61,7 +57,7 @@ export function AdminShell({
       <div className="shell">
         <aside className="sidebar" aria-label="Navegación del panel">
           <div className="brand">
-            <img src="/logo-sidn.png" alt="SIDN" className="brand-logo" />
+            <img src="/logo-sidn.png" alt="Citaciones" className="brand-logo" />
           </div>
 
           <nav aria-label="Secciones del panel">

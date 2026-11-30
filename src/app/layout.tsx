@@ -5,11 +5,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "SIDN · Administración de licencias",
-    template: "%s · SIDN",
+    default: "Citaciones · Generación institucional",
+    template: "%s · Citaciones",
   },
   description:
-    "Panel administrativo de docentes, licencias, códigos de activación y dispositivos de SIDN.",
+    "Diseño de plantillas y generación de documentos de citación en PDF.",
   robots: { index: false, follow: false },
 };
 

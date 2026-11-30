@@ -1,6 +1,6 @@
 {
-  "name": "sidn-admin-web",
-  "version": "0.1.0",
+  "name": "sistema-citaciones",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,13 +13,20 @@
     "db:migrate": "tsx src/db/migrate-cli.ts",
     "db:seed": "tsx src/db/seed-cli.ts",
     "admin:bootstrap": "tsx src/auth/bootstrap-admin-cli.ts",
-    "license:public-key": "tsx src/licensing/public-key-cli.ts"
+    "license:public-key": "tsx src/licensing/public-key-cli.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "argon2": "0.45.2",
     "better-sqlite3": "13.1.1",
+    "@prisma/client": "^6.19.0",
     "drizzle-orm": "0.45.4",
     "next": "16.4.6",
+    "prisma": "^6.19.0",
+    "zod": "^4.1.12",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tsx": "4.20.3"

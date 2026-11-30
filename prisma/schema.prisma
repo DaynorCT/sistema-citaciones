@@ -1,0 +1,142 @@
+// Sistema de citaciones — tablas físicas en español vía @@map
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  nombre         String
+  hashContrasena String   @map("hash_contrasena")
+  rol            String   @default("admin")
+  estado         String   @default("activo")
+  creadoEn       DateTime @default(now()) @map("creado_en")
+  actualizadoEn  DateTime @updatedAt @map("actualizado_en")
+
+  sesiones     SesionUsuario[]
+  generaciones Generacion[]
+
+  @@map("usuarios")
+}
+
+model SesionUsuario {
+  id            String    @id @default(cuid())
+  usuarioId     String    @map("usuario_id")
+  hashToken     String    @unique @map("hash_token")
+  estado        String    @default("activa")
+  expiraEn      DateTime  @map("expira_en")
+  revocadaEn    DateTime? @map("revocada_en")
+  creadoEn      DateTime  @default(now()) @map("creado_en")
+  actualizadoEn DateTime  @updatedAt @map("actualizado_en")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@index([expiraEn])
+  @@map("sesiones_usuario")
+}
+
+model Plantilla {
+  id                  String    @id @default(cuid())
+  nombre              String
+  descripcion         String?
+  activa              Boolean   @default(true)
+  citacionesPorPagina Int       @default(1) @map("citaciones_por_pagina")
+  tamanoPagina        String    @default("A4") @map("tamano_pagina")
+  orientacion         String    @default("vertical")
+  versionActual       Int       @default(0) @map("version_actual")
+  eliminadaEn         DateTime? @map("eliminada_en")
+  creadoEn            DateTime  @default(now()) @map("creado_en")
+  actualizadoEn       DateTime  @updatedAt @map("actualizado_en")
+
+  versiones    PlantillaVersion[]
+  generaciones Generacion[]
+
+  @@map("plantillas")
+}
+
+model PlantillaVersion {
+  id             String   @id @default(cuid())
+  plantillaId    String   @map("plantilla_id")
+  numeroVersion  Int      @map("numero_version")
+  proyectoGrapes String   @map("proyecto_grapes")
+  html           String
+  css            String
+  creadoEn       DateTime @default(now()) @map("creado_en")
+
+  plantilla    Plantilla           @relation(fields: [plantillaId], references: [id], onDelete: Restrict)
+  variables    PlantillaVariable[]
+  generaciones Generacion[]
+
+  @@unique([plantillaId, numeroVersion])
+  @@map("plantillas_versiones")
+}
+
+model PlantillaVariable {
+  id                  String  @id @default(cuid())
+  plantillaVersionId  String  @map("plantilla_version_id")
+  nombreInterno       String  @map("nombre_interno")
+  etiqueta            String
+  tipo                String
+  descripcion         String?
+  obligatorio         Boolean @default(false)
+  valorPredeterminado String? @map("valor_predeterminado")
+  alcance             String  @default("general")
+  opcionesJson        String? @map("opciones_json")
+  orden               Int     @default(0)
+
+  version PlantillaVersion @relation(fields: [plantillaVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([plantillaVersionId, nombreInterno])
+  @@map("plantillas_variables")
+}
+
+model Generacion {
+  id                   String   @id @default(cuid())
+  nombre               String
+  plantillaId          String   @map("plantilla_id")
+  plantillaVersionId   String   @map("plantilla_version_id")
+  usuarioId            String   @map("usuario_id")
+  cantidadEstudiantes  Int      @default(0) @map("cantidad_estudiantes")
+  datosGeneralesJson   String   @default("{}") @map("datos_generales_json")
+  rutaPdfCombinado     String?  @map("ruta_pdf_combinado")
+  rutaZipIndividual    String?  @map("ruta_zip_individual")
+  creadoEn             DateTime @default(now()) @map("creado_en")
+
+  plantilla        Plantilla                @relation(fields: [plantillaId], references: [id], onDelete: Restrict)
+  plantillaVersion PlantillaVersion         @relation(fields: [plantillaVersionId], references: [id], onDelete: Restrict)
+  usuario          Usuario                  @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  destinatarios    GeneracionDestinatario[]
+
+  @@index([plantillaId])
+  @@index([usuarioId])
+  @@index([creadoEn])
+  @@map("generaciones")
+}
+
+model GeneracionDestinatario {
+  id                  String  @id @default(cuid())
+  generacionId        String  @map("generacion_id")
+  orden               Int
+  datosJson           String  @default("{}") @map("datos_json")
+  rutaPdfIndividual   String? @map("ruta_pdf_individual")
+
+  generacion Generacion @relation(fields: [generacionId], references: [id], onDelete: Cascade)
+
+  @@unique([generacionId, orden])
+  @@map("generaciones_destinatarios")
+}
+
+model Configuracion {
+  clave         String   @id
+  valor         String
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  @@map("configuraciones")
+}
