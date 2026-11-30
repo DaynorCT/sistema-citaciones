@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { createAdminApiClient } from "@/lib/admin-api";
+import { createCitacionesApiClient } from "@/lib/citaciones-api";
 import { describeError } from "@/lib/admin-ui";
 
 import { LogOutIcon } from "./icons";
@@ -25,7 +25,7 @@ export function LogoutButton({
     setPending(true);
     setError(null);
     try {
-      await createAdminApiClient().logout();
+      await createCitacionesApiClient().logout();
       onComplete?.();
       router.replace("/admin/login");
       router.refresh();

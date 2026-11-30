@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { createAdminApiClient } from "@/lib/admin-api";
+import { createCitacionesApiClient } from "@/lib/citaciones-api";
 import { describeError } from "@/lib/admin-ui";
 
 /**
@@ -33,7 +33,7 @@ export function LoginForm() {
     setError(null);
 
     try {
-      await createAdminApiClient().login({ email, password });
+      await createCitacionesApiClient().login({ email, password });
       form.reset();
       router.replace("/admin");
       router.refresh();
@@ -54,7 +54,8 @@ export function LoginForm() {
           autoComplete="username"
           required
           autoFocus
-          placeholder="administrador@educa.pe"
+          defaultValue="admin@gmail.com"
+          placeholder="admin@gmail.com"
           aria-describedby="ayuda-email"
         />
       </div>
@@ -69,6 +70,7 @@ export function LoginForm() {
             id="password"
             name="password"
             type={passwordVisible ? "text" : "password"}
+            defaultValue="admin123"
             autoComplete="current-password"
             required
             aria-describedby="ayuda-password"

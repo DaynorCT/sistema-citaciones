@@ -1,19 +1,25 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { LoadingState } from "@/components/states";
+
+import { resolveServerSession } from "../../session";
+import { ConfiguracionView } from "./configuracion-view";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Configuración",
 };
 
-export default function ConfiguracionPage() {
+export default async function ConfiguracionPage() {
+  const session = await resolveServerSession();
+  const role = session?.administrator.role;
+  const canWrite = role === "super_admin" || role === "admin";
+
   return (
-    <div className="page-stack">
-      <header className="page-header">
-        <h1 className="page-title">Configuración</h1>
-        <p className="page-lead">
-          Institución, logotipo y preferencias de impresión (tabla{" "}
-          <code>configuraciones</code>). En desarrollo.
-        </p>
-      </header>
-    </div>
+    <Suspense fallback={<LoadingState label="Cargando configuración…" />}>
+      <ConfiguracionView canWrite={canWrite} />
+    </Suspense>
   );
 }

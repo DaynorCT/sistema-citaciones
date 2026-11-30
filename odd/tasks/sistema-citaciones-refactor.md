@@ -12,11 +12,13 @@ S3. Stack: Next.js App Router, TypeScript, SQLite, Prisma ORM, Zod; sin NestJS/m
 
 ## Tasks
 
-T1 S1-S3 Prisma schema español + migrate + cliente | inline | pending
-T2 S1 Menú citaciones y páginas stub | inline | pending
-T3 S2 Auth sobre tablas `usuarios` | pending
-T4 S2 CRUD plantillas y versiones | pending
-T5 S2 GrapesJS diseñador | pending
+T1 S1-S3 Prisma schema español + migrate + cliente | inline | done (ca85e7f)
+T2 S1 Menú citaciones y páginas stub | inline | done (ca85e7f)
+T3 S2 Auth sobre tablas `usuarios` (API citaciones auth + login/logout panel) | done
+T4 S2 CRUD plantillas y versiones (listar/crear/activar/duplicar/eliminar API+UI) | done
+T5 S2 Configuración institucional API+UI | done
+T6 S2 Dashboard Prisma | done
+T7 S2 GrapesJS diseñador | pending
 T6 S2 Generación + Excel + PDF | pending
 
 ## Log

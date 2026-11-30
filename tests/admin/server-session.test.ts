@@ -1,68 +1,101 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AdminSessionService } from "@/auth/session-service";
+import { hashPassword } from "@/auth/password";
 import {
-  ADMIN_SESSION_COOKIE_NAME,
-  ADMIN_SESSION_SECRET_ENV_VAR,
-} from "@/auth/session";
-import type { DatabaseContext } from "@/db/client";
+  SESSION_COOKIE_NAME,
+  SESSION_SECRET_ENV_VAR,
+} from "@/citaciones/session";
 
-import {
-  createAdminFixture,
-  TEST_SESSION_SECRET,
-  type AdminFixture,
-} from "./fixture";
+const TEST_SECRET = "citaciones-test-session-secret-32b-min";
+const TEST_PASSWORD = "A strong admin password 2025!";
 
 const hoisted = vi.hoisted(() => ({
   headerStore: new Headers(),
-  context: undefined as DatabaseContext | undefined,
+  dbDir: "",
 }));
 
 vi.mock("next/headers", () => ({
   headers: async () => hoisted.headerStore,
 }));
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDatabase: () => hoisted.context };
-});
-
-const { resolveServerSession } = await import("@/app/admin/session");
+function pushPrismaSchema(dbPath: string): void {
+  process.env.DATABASE_URL = `file:${dbPath}`;
+  execFileSync(
+    "npx",
+    ["prisma", "db", "push", "--skip-generate"],
+    {
+      cwd: join(import.meta.dirname, "../.."),
+      env: process.env,
+      stdio: "pipe",
+    },
+  );
+}
 
 describe("server side session resolution", () => {
-  let fixture: AdminFixture | undefined;
+  let previousDbUrl: string | undefined;
   let previousSecret: string | undefined;
+  let resolveServerSession: typeof import("@/app/admin/session").resolveServerSession;
+  let prisma: typeof import("@/lib/prisma").prisma;
 
-  afterEach(() => {
-    fixture?.cleanup();
-    fixture = undefined;
-    hoisted.context = undefined;
+  beforeEach(async () => {
+    previousDbUrl = process.env.DATABASE_URL;
+    previousSecret = process.env[SESSION_SECRET_ENV_VAR];
+
+    hoisted.dbDir = mkdtempSync(join(tmpdir(), "citaciones-session-test-"));
+    const dbPath = join(hoisted.dbDir, "citaciones.db");
+    pushPrismaSchema(dbPath);
+    process.env[SESSION_SECRET_ENV_VAR] = TEST_SECRET;
+
+    const g = globalThis as typeof globalThis & { prisma?: unknown };
+    delete g.prisma;
+    vi.resetModules();
+    resolveServerSession = (await import("@/app/admin/session"))
+      .resolveServerSession;
+    ({ prisma } = await import("@/lib/prisma"));
+  });
+
+  afterEach(async () => {
+    await prisma.$disconnect();
+    if (hoisted.dbDir) {
+      rmSync(hoisted.dbDir, { recursive: true, force: true });
+      hoisted.dbDir = "";
+    }
     hoisted.headerStore = new Headers();
 
-    if (previousSecret === undefined) {
-      delete process.env[ADMIN_SESSION_SECRET_ENV_VAR];
-    } else {
-      process.env[ADMIN_SESSION_SECRET_ENV_VAR] = previousSecret;
-    }
-    previousSecret = undefined;
+    if (previousDbUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = previousDbUrl;
+
+    if (previousSecret === undefined) delete process.env[SESSION_SECRET_ENV_VAR];
+    else process.env[SESSION_SECRET_ENV_VAR] = previousSecret;
+
     vi.restoreAllMocks();
   });
 
-  it("resolves the session from the local database without any HTTP request", async () => {
-    fixture = await createAdminFixture();
-    hoisted.context = fixture.database.context;
-    previousSecret = process.env[ADMIN_SESSION_SECRET_ENV_VAR];
-    process.env[ADMIN_SESSION_SECRET_ENV_VAR] = TEST_SESSION_SECRET;
-
-    const sessions = new AdminSessionService(fixture.database.context, {
-      sessionSecret: TEST_SESSION_SECRET,
+  it("resolves the session from citaciones.db without any HTTP request", async () => {
+    const hashContrasena = await hashPassword(TEST_PASSWORD);
+    const usuario = await prisma.usuario.create({
+      data: {
+        email: "admin@test.local",
+        nombre: "Admin Test",
+        hashContrasena,
+        rol: "admin",
+        estado: "activo",
+      },
     });
-    const issued = sessions.issue(fixture.admin.id);
+
+    const { UsuarioSessionService } = await import(
+      "@/citaciones/usuario-session-service"
+    );
+    const sessions = new UsuarioSessionService(TEST_SECRET);
+    const issued = await sessions.issue(usuario.id);
 
     hoisted.headerStore = new Headers({
-      cookie: `${ADMIN_SESSION_COOKIE_NAME}=${issued.token}`,
+      cookie: `${SESSION_COOKIE_NAME}=${issued.token}`,
       host: "attacker.example.com",
       "x-forwarded-host": "attacker.example.com",
       "x-forwarded-proto": "https",
@@ -73,42 +106,49 @@ describe("server side session resolution", () => {
     const session = await resolveServerSession();
 
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(session?.administrator.email).toBe(fixture.admin.email);
+    expect(session?.administrator.email).toBe(usuario.email);
     expect(session?.administrator.role).toBe("admin");
     expect(session?.session.id).toBe(issued.session.id);
-    expect(session?.permissions).toContain("teachers:write");
-    expect(session?.permissions).not.toContain("administrators:write");
+    expect(session?.permissions).toContain("plantillas:write");
+    expect(session?.permissions).not.toContain("teachers:write");
   });
 
   it("treats a visitor without a valid session as anonymous", async () => {
-    fixture = await createAdminFixture();
-    hoisted.context = fixture.database.context;
-    previousSecret = process.env[ADMIN_SESSION_SECRET_ENV_VAR];
-    process.env[ADMIN_SESSION_SECRET_ENV_VAR] = TEST_SESSION_SECRET;
-
     hoisted.headerStore = new Headers({
-      cookie: `${ADMIN_SESSION_COOKIE_NAME}=not-a-real-token`,
+      cookie: `${SESSION_COOKIE_NAME}=not-a-real-token`,
     });
 
     expect(await resolveServerSession()).toBeNull();
   });
 
   it("fails closed when the session secret is not configured", async () => {
-    fixture = await createAdminFixture();
-    hoisted.context = fixture.database.context;
-    previousSecret = process.env[ADMIN_SESSION_SECRET_ENV_VAR];
-    delete process.env[ADMIN_SESSION_SECRET_ENV_VAR];
-
-    const sessions = new AdminSessionService(fixture.database.context, {
-      sessionSecret: TEST_SESSION_SECRET,
+    const hashContrasena = await hashPassword(TEST_PASSWORD);
+    const usuario = await prisma.usuario.create({
+      data: {
+        email: "other@test.local",
+        nombre: "Other",
+        hashContrasena,
+        rol: "admin",
+        estado: "activo",
+      },
     });
-    const issued = sessions.issue(fixture.admin.id);
+
+    const { UsuarioSessionService } = await import(
+      "@/citaciones/usuario-session-service"
+    );
+    const sessions = new UsuarioSessionService(TEST_SECRET);
+    const issued = await sessions.issue(usuario.id);
 
     hoisted.headerStore = new Headers({
-      cookie: `${ADMIN_SESSION_COOKIE_NAME}=${issued.token}`,
+      cookie: `${SESSION_COOKIE_NAME}=${issued.token}`,
     });
 
-    expect(await resolveServerSession()).toBeNull();
+    const { resolveSessionFromCookie } = await import("@/app/admin/session");
+    expect(
+      await resolveSessionFromCookie(hoisted.headerStore.get("cookie"), {
+        sessionSecret: undefined,
+      }),
+    ).toBeNull();
   });
 
   it("never derives a target host from the headers of the request", () => {

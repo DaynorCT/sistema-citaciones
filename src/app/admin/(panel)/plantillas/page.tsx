@@ -1,20 +1,25 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { LoadingState } from "@/components/states";
+
+import { resolveServerSession } from "../../session";
+import { PlantillasView } from "./plantillas-view";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Plantillas",
 };
 
-export default function PlantillasPage() {
+export default async function PlantillasPage() {
+  const session = await resolveServerSession();
+  const role = session?.administrator.role;
+  const canWrite = role === "super_admin" || role === "admin";
+
   return (
-    <div className="page-stack">
-      <header className="page-header">
-        <h1 className="page-title">Plantillas</h1>
-        <p className="page-lead">
-          CRUD y diseñador GrapesJS. Los datos vivirán en las tablas{" "}
-          <code>plantillas</code> y <code>plantillas_versiones</code>. En
-          desarrollo.
-        </p>
-      </header>
-    </div>
+    <Suspense fallback={<LoadingState label="Cargando plantillas…" />}>
+      <PlantillasView canWrite={canWrite} />
+    </Suspense>
   );
 }
