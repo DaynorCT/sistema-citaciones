@@ -151,7 +151,7 @@ export async function ensurePlantillaAulaAbierta(): Promise<
           descripcion:
             "Modelo recomendado: reunión de aula abierta con temas RENDIMIENTO / COMPORTAMIENTO / OTROS.",
           activa: true,
-          citacionesPorPagina: 1,
+          citacionesPorPagina: 2,
           tamanoPagina: "A4",
           orientacion: "vertical",
           versionActual: 1,
@@ -212,6 +212,13 @@ export async function ensurePlantillaAulaAbierta(): Promise<
   }
 
   if (version.html.trim() === HTML.trim() && version.css.trim() === CSS.trim()) {
+    if (existing.citacionesPorPagina !== 2) {
+      await prisma.plantilla.update({
+        where: { id: existing.id },
+        data: { citacionesPorPagina: 2 },
+      });
+      return "updated";
+    }
     return "unchanged";
   }
 

@@ -111,8 +111,14 @@ export class GeneracionService {
   }
 
   async renderDocumentoPdf(generacionId: string): Promise<Buffer | null> {
+    const row = await this.get(generacionId);
+    if (!row) return null;
+
     const pages = await this.collectPdfPageContexts(generacionId);
     if (!pages || pages.length === 0) return null;
-    return renderGeneracionPdfBuffer(pages);
+
+    return renderGeneracionPdfBuffer(pages, {
+      citacionesPorPagina: row.plantilla.citacionesPorPagina,
+    });
   }
 }

@@ -15,10 +15,15 @@ function ensurePdfFonts(): void {
 
 export async function renderGeneracionPdfBuffer(
   pages: PlantillaRenderContext[],
+  options?: { citacionesPorPagina?: number },
 ): Promise<Buffer> {
   ensurePdfFonts();
   const watermark = resolveFondoCitacionDataUri();
-  const docDefinition = buildGeneracionPdfDefinition(pages, watermark);
+  const docDefinition = buildGeneracionPdfDefinition(
+    pages,
+    watermark,
+    options?.citacionesPorPagina,
+  );
   const buffer = await pdfmake.createPdf(docDefinition).getBuffer();
   return Buffer.from(buffer);
 }
