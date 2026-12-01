@@ -1836,6 +1836,20 @@ tbody tr:last-child td {
   }
 }
 
+/* Plantillas list — resumen de textos en tabla */
+
+.plantilla-tabla-textos {
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  max-width: 28rem;
+}
+
+.plantilla-tabla-textos li + li {
+  margin-top: 0.35em;
+}
+
 /* PDF preview dialog */
 
 .pdf-preview-shell {

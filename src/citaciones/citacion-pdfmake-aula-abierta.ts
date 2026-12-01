@@ -1,5 +1,7 @@
 import type { Content, StyleDictionary, TDocumentDefinitions } from "pdfmake/interfaces";
 
+import { TEXTO_INVITACION_AULA_ABIERTA } from "./plantilla-aula-abierta-kit";
+import { plantillaPdfATrozoTexto } from "./plantilla-pdf-texto";
 import type { PlantillaRenderContext } from "./plantilla-render";
 
 const WATERMARK_OPACITY = 0.1;
@@ -22,6 +24,90 @@ const TROQUEL_MARGEN_INF = 0;
 /** Tira arriba la citación que sigue al troquel (sin mover la línea). */
 const CITACION_MARGEN_DESPUES_TROQUEL = -22;
 
+const MESES_ES = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+] as const;
+
+const DIAS_ES = [
+  "domingo",
+  "lunes",
+  "martes",
+  "miércoles",
+  "jueves",
+  "viernes",
+  "sábado",
+] as const;
+
+function parseIsoFecha(
+  valor: string,
+): { anio: number; mes: number; dia: number } | null {
+  const trimmed = valor.trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (!iso) return null;
+  const anio = Number(iso[1]);
+  const mes = Number(iso[2]);
+  const dia = Number(iso[3]);
+  if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+  return { anio, mes, dia };
+}
+
+/** Pie derecho: «El Alto, 20 de noviembre de 2026». */
+export function formatearFechaEmisionLarga(valor: string): string {
+  const trimmed = valor.trim();
+  if (!trimmed) return "";
+  const partes = parseIsoFecha(trimmed);
+  if (!partes) return trimmed;
+  return `${partes.dia} de ${MESES_ES[partes.mes - 1]} de ${partes.anio}`;
+}
+
+/** Texto de invitación: «LUNES 23 DE NOVIEMBRE» (si viene en ISO). */
+/** Hora en formato boliviano: 24 h (`16:00`), sin segundos ni a. m./p. m. */
+export function formatearHoraReunionBolivia(valor: string): string {
+  const trimmed = valor.trim();
+  if (!trimmed) return "";
+
+  const h24 = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(trimmed);
+  if (h24) {
+    const horas = Number(h24[1]);
+    const minutos = h24[2];
+    if (horas >= 0 && horas <= 23) {
+      return `${String(horas).padStart(2, "0")}:${minutos}`;
+    }
+  }
+
+  const h12 = /^(\d{1,2}):(\d{2})\s*(a\.?\s*m\.?|p\.?\s*m\.?)$/i.exec(trimmed);
+  if (h12) {
+    let horas = Number(h12[1]) % 12;
+    const minutos = h12[2];
+    if (/p/i.test(h12[3])) horas += 12;
+    return `${String(horas).padStart(2, "0")}:${minutos}`;
+  }
+
+  return trimmed.replace(/\s*a\.?\s*m\.?\s*$/i, "").trim();
+}
+
+export function formatearFechaReunionCitacion(valor: string): string {
+  const trimmed = valor.trim();
+  if (!trimmed) return "";
+  const partes = parseIsoFecha(trimmed);
+  if (!partes) return trimmed.toUpperCase();
+  const fecha = new Date(partes.anio, partes.mes - 1, partes.dia);
+  const diaSemana = DIAS_ES[fecha.getDay()] ?? "";
+  const cuerpo = `${partes.dia} de ${MESES_ES[partes.mes - 1]}`.toUpperCase();
+  return diaSemana ? `${diaSemana.toUpperCase()} ${cuerpo}` : cuerpo;
+}
+
 function str(context: PlantillaRenderContext, key: string): string {
   const raw = context[key];
   if (raw === undefined || raw === null) return "";
@@ -37,7 +123,7 @@ function hasFlag(context: PlantillaRenderContext, key: string): boolean {
 
 function tituloArea(context: PlantillaRenderContext): string {
   const materia = str(context, "materia");
-  const base = "CITACIÓN AULA ABIERTA";
+  const base = str(context, "citacion_titulo") || "CITACIÓN AULA ABIERTA";
   if (!materia) return base;
   const area = materia.toUpperCase().startsWith("ÁREA")
     ? materia.toUpperCase()
@@ -45,39 +131,75 @@ function tituloArea(context: PlantillaRenderContext): string {
   return `${base} – ${area}`;
 }
 
+function etiquetaTemaPdf(context: PlantillaRenderContext, key: string, defecto: string): string {
+  const raw = str(context, key) || defecto;
+  return raw.toUpperCase();
+}
+
+function temasMarcados(context: PlantillaRenderContext): string[] {
+  const simbolo = str(context, "simbolo_tema") || "×";
+  const items: string[] = [];
+  if (hasFlag(context, "tema_rendimiento")) {
+    items.push(
+      `${simbolo} ${etiquetaTemaPdf(context, "etiqueta_tema_rendimiento", "RENDIMIENTO")}`,
+    );
+  }
+  if (hasFlag(context, "tema_comportamiento")) {
+    items.push(
+      `${simbolo} ${etiquetaTemaPdf(context, "etiqueta_tema_comportamiento", "COMPORTAMIENTO")}`,
+    );
+  }
+  if (hasFlag(context, "tema_otros")) {
+    const base = etiquetaTemaPdf(context, "etiqueta_tema_otros", "OTROS");
+    const extra = str(context, "texto_otros");
+    items.push(extra ? `${simbolo} ${base} (${extra.toUpperCase()})` : `${simbolo} ${base}`);
+  }
+  return items;
+}
+
 function textoInvitacion(context: PlantillaRenderContext): Content {
   const institucion = str(context, "institucion_nombre") || "U.E.";
-  const fecha = str(context, "fecha_reunion").toUpperCase();
-  const hora = str(context, "hora_reunion").toUpperCase();
+  const fecha = formatearFechaReunionCitacion(str(context, "fecha_reunion"));
+  const hora = formatearHoraReunionBolivia(str(context, "hora_reunion"));
+  const marcados = temasMarcados(context);
+  const plantilla =
+    str(context, "texto_invitacion") || TEXTO_INVITACION_AULA_ABIERTA;
+  const finSin = str(context, "texto_fin_sin_temas") || ".";
+  const finCon =
+    str(context, "texto_fin_con_temas") || ", para conversar sobre:";
+  const fin = marcados.length > 0 ? finCon : finSin;
+
+  const cuerpo = plantillaPdfATrozoTexto(plantilla, {
+    institucion,
+    fecha_reunion: fecha,
+    hora,
+  });
+
   return {
-    text: [
-      "Se solicita a los padres o tutores del/la estudiante asistir a la Aula Abierta de la ",
-      { text: institucion, bold: true },
-      ", el día ",
-      { text: fecha, bold: true },
-      ", a partir de las ",
-      { text: `${hora} HORAS`, bold: true },
-      ".",
-    ],
+    text: [...cuerpo, fin],
     style: "body",
   };
 }
 
-function lineaTemas(context: PlantillaRenderContext): Content {
-  const casilla = (activo: boolean, etiqueta: string) => ({
-    text: `[${activo ? "X" : " "}] ${etiqueta}`,
-    fontSize: 8,
-    bold: true,
-    width: "auto",
-  });
+function lineaTemas(context: PlantillaRenderContext): Content | null {
+  const temas = temasMarcados(context);
+  if (temas.length === 0) return null;
 
   return {
     columns: [
-      casilla(hasFlag(context, "tema_rendimiento"), "RENDIMIENTO"),
-      casilla(hasFlag(context, "tema_comportamiento"), "COMPORTAMIENTO"),
-      casilla(hasFlag(context, "tema_otros"), "OTROS"),
+      { width: "*", text: "" },
+      {
+        width: "auto",
+        columns: temas.map((etiqueta) => ({
+          text: etiqueta,
+          fontSize: 8,
+          bold: true,
+          width: "auto",
+        })),
+        columnGap: 10,
+      },
+      { width: "*", text: "" },
     ],
-    columnGap: 8,
     margin: [0, 0, 0, 2],
   };
 }
@@ -118,40 +240,55 @@ export function buildCitacionAulaAbiertaBlock(
   context: PlantillaRenderContext,
 ): Content[] {
   const ciudad = str(context, "institucion_ciudad");
-  const fechaEmision = str(context, "fecha_emision");
+  const fechaEmision = formatearFechaEmisionLarga(str(context, "fecha_emision"));
+  const lineaPie =
+    ciudad && fechaEmision
+      ? `${ciudad}, ${fechaEmision}`
+      : ciudad || fechaEmision;
 
-  return [
+  const cierre =
+    str(context, "texto_cierre") || "ATTE. DIRECCIÓN Y MAESTRA DE ÁREA";
+
+  const etiquetaNombre = str(context, "etiqueta_nombre") || "Estudiante:";
+  const etiquetaCurso = str(context, "etiqueta_curso") || "Curso:";
+
+  const bloque: Content[] = [
     { text: tituloArea(context), style: "title" },
     {
       columns: [
         {
           width: "*",
           text: [
-            "Estudiante: ",
+            etiquetaNombre.endsWith(":") ? etiquetaNombre : `${etiquetaNombre}:`,
+            " ",
             { text: str(context, "nombre").toUpperCase(), bold: true },
           ],
           style: "estudiante",
         },
         {
           width: "auto",
-          text: str(context, "referencia").toUpperCase(),
-          bold: true,
+          text: [
+            etiquetaCurso.endsWith(":") ? etiquetaCurso : `${etiquetaCurso}:`,
+            " ",
+            { text: str(context, "referencia").toUpperCase(), bold: true },
+          ],
           alignment: "right",
           style: "estudiante",
         },
       ],
     },
     textoInvitacion(context),
-    lineaTemas(context),
-    {
-      text: ciudad && fechaEmision ? `${ciudad}, ${fechaEmision}` : fechaEmision,
-      style: "pieFecha",
-    },
-    {
-      text: "ATTE. DIRECCIÓN Y MAESTRA DE ÁREA",
-      style: "cierre",
-    },
   ];
+
+  const temas = lineaTemas(context);
+  if (temas) bloque.push(temas);
+
+  bloque.push(
+    { text: lineaPie, style: "pieFecha" },
+    { text: cierre.toUpperCase(), style: "cierre" },
+  );
+
+  return bloque;
 }
 
 /** @deprecated Usar {@link buildCitacionAulaAbiertaBlock}. */

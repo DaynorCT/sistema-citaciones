@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { pdfCamposDesdePlantilla } from "@/citaciones/plantilla-pdf-meta";
 
 import { DataTable } from "@/components/data-table";
 import { GeneracionPdfPreviewDialog } from "@/components/generacion-pdf-preview-dialog";
@@ -13,10 +15,7 @@ import {
   type Plantilla,
 } from "@/lib/citaciones-api";
 import { describeError } from "@/lib/admin-ui";
-
-function hoyIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+import { fechaCalendarioBolivia, horaActualBolivia } from "@/lib/bolivia-fecha";
 
 export function NuevaCitacionView() {
   const api = useMemo(() => createCitacionesApiClient(), []);
@@ -30,9 +29,9 @@ export function NuevaCitacionView() {
   const plantillas = data?.items ?? [];
   const [plantillaId, setPlantillaId] = useState("");
   const [nombre, setNombre] = useState("");
-  const [fechaEmision, setFechaEmision] = useState(hoyIso);
+  const [fechaEmision, setFechaEmision] = useState(() => fechaCalendarioBolivia());
   const [fechaReunion, setFechaReunion] = useState("");
-  const [horaReunion, setHoraReunion] = useState("18:00");
+  const [horaReunion, setHoraReunion] = useState(() => horaActualBolivia());
   const [lugarReunion, setLugarReunion] = useState("");
   const [temaRendimiento, setTemaRendimiento] = useState(true);
   const [temaComportamiento, setTemaComportamiento] = useState(false);
@@ -45,6 +44,38 @@ export function NuevaCitacionView() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const plantillaSeleccionada = plantillas.find((p) => p.id === plantillaId);
+
+  const [etiquetasTemas, setEtiquetasTemas] = useState({
+    rendimiento: "RENDIMIENTO",
+    comportamiento: "COMPORTAMIENTO",
+    otros: "OTROS",
+  });
+
+  useEffect(() => {
+    if (!plantillaId) {
+      setEtiquetasTemas({
+        rendimiento: "RENDIMIENTO",
+        comportamiento: "COMPORTAMIENTO",
+        otros: "OTROS",
+      });
+      return;
+    }
+    let cancelado = false;
+    void api.getPlantilla(plantillaId).then((detalle) => {
+      if (cancelado) return;
+      const pdf = pdfCamposDesdePlantilla(detalle.version.proyectoGrapes);
+      setEtiquetasTemas({
+        rendimiento: String(pdf.etiqueta_tema_rendimiento ?? "RENDIMIENTO"),
+        comportamiento: String(
+          pdf.etiqueta_tema_comportamiento ?? "COMPORTAMIENTO",
+        ),
+        otros: String(pdf.etiqueta_tema_otros ?? "OTROS"),
+      });
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [api, plantillaId]);
 
   async function onExcelChange(file: File | null) {
     if (!file) return;
@@ -77,7 +108,7 @@ export function NuevaCitacionView() {
 
     await action.run(async () => {
       const item = await api.createGeneracion({
-        nombre: nombre.trim() || `Citación ${fechaReunion || hoyIso()}`,
+        nombre: nombre.trim() || `Citación ${fechaReunion || fechaCalendarioBolivia()}`,
         plantillaId,
         datosGenerales: {
           fechaEmision,
@@ -179,7 +210,7 @@ export function NuevaCitacionView() {
             />
           </label>
           <label className="field">
-            <span className="field-label">Hora</span>
+            <span className="field-label">Hora (24 h, Bolivia)</span>
             <input
               type="time"
               required
@@ -198,14 +229,17 @@ export function NuevaCitacionView() {
         </div>
 
         <fieldset className="field">
-          <legend className="field-label">Temas a tratar</legend>
+          <legend className="field-label">Temas a tratar (× en PDF si marca)</legend>
+          <p className="cell-muted">
+            Los nombres salen de la plantilla elegida; solo se imprimen los marcados.
+          </p>
           <label className="check-row">
             <input
               type="checkbox"
               checked={temaRendimiento}
               onChange={(e) => setTemaRendimiento(e.target.checked)}
             />
-            Rendimiento académico
+            {etiquetasTemas.rendimiento}
           </label>
           <label className="check-row">
             <input
@@ -213,7 +247,7 @@ export function NuevaCitacionView() {
               checked={temaComportamiento}
               onChange={(e) => setTemaComportamiento(e.target.checked)}
             />
-            Comportamiento y convivencia
+            {etiquetasTemas.comportamiento}
           </label>
           <label className="check-row">
             <input
@@ -221,7 +255,7 @@ export function NuevaCitacionView() {
               checked={temaOtros}
               onChange={(e) => setTemaOtros(e.target.checked)}
             />
-            Otros
+            {etiquetasTemas.otros}
           </label>
           {temaOtros ? (
             <input

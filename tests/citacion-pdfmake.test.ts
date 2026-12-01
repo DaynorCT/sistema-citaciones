@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildCitacionAulaAbiertaBlock,
   buildGeneracionPdfDefinition,
+  formatearFechaEmisionLarga,
+  formatearFechaReunionCitacion,
+  formatearHoraReunionBolivia,
 } from "@/citaciones/citacion-pdfmake-aula-abierta";
 
 const fila = (nombre: string) => ({
@@ -14,21 +17,40 @@ const fila = (nombre: string) => ({
 });
 
 describe("citacion-pdfmake", () => {
+  it("formatea hora reunión en 24 h (Bolivia)", () => {
+    expect(formatearHoraReunionBolivia("16:00")).toBe("16:00");
+    expect(formatearHoraReunionBolivia("16:00:00")).toBe("16:00");
+    expect(formatearHoraReunionBolivia("4:30 p.m.")).toBe("16:30");
+  });
+
+  it("formatea fecha de emisión y reunión en español", () => {
+    expect(formatearFechaEmisionLarga("2026-11-20")).toBe(
+      "20 de noviembre de 2026",
+    );
+    expect(formatearFechaReunionCitacion("2026-11-23")).toContain("NOVIEMBRE");
+    expect(formatearFechaReunionCitacion("2026-11-23")).toContain("23");
+  });
+
   it("muestra casillas RENDIMIENTO / COMPORTAMIENTO / OTROS", () => {
     const content = buildCitacionAulaAbiertaBlock({
       nombre: "Juan Pérez",
       referencia: "1° A",
       institucion_nombre: "U.E. Ejemplo",
-      fecha_reunion: "lunes 23 de noviembre",
+      institucion_ciudad: "El Alto",
+      fecha_emision: "2026-11-20",
+      fecha_reunion: "2026-11-23",
       hora_reunion: "16:00",
       tema_rendimiento: "1",
     });
     const serialized = JSON.stringify(content);
     expect(serialized).toContain("RENDIMIENTO");
-    expect(serialized).toContain("[X]");
-    expect(serialized).toContain("COMPORTAMIENTO");
+    expect(serialized).toContain("× RENDIMIENTO");
+    expect(serialized).not.toContain("COMPORTAMIENTO");
     expect(serialized).toContain("Estudiante:");
+    expect(serialized).toContain("jornada de aula abierta");
+    expect(serialized).toContain("para conversar sobre:");
     expect(serialized).toContain("JUAN PÉREZ");
+    expect(serialized).toContain("El Alto, 20 de noviembre de 2026");
   });
 
   it("encadena citaciones en un flujo continuo sin saltos forzados", () => {

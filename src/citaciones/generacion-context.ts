@@ -25,6 +25,10 @@ export function buildRenderContextGeneral(
     fondo_citacion: fondoCitacion ?? CITACIONES_LOGO_SRC,
     logo_institucion:
       configuracion["institucion.logo_url"]?.trim() || CITACIONES_LOGO_SRC,
+    citacion_titulo: configuracion["citacion.titulo"] || "CITACIÓN AULA ABIERTA",
+    texto_cierre:
+      configuracion["citacion.texto_cierre"] ||
+      "ATTE. DIRECCIÓN Y MAESTRA DE ÁREA",
   };
 }
 

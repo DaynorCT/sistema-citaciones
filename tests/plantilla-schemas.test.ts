@@ -18,4 +18,11 @@ describe("plantilla-schemas", () => {
     const parsed = actualizarPlantillaSchema.safeParse({});
     expect(parsed.success).toBe(false);
   });
+
+  it("acepta patch solo de contenido PDF", () => {
+    const parsed = actualizarPlantillaSchema.safeParse({
+      contenido: { pdf: { citacion_titulo: "Citación" } },
+    });
+    expect(parsed.success).toBe(true);
+  });
 });

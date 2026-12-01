@@ -14,6 +14,25 @@ import type { ConfigKey } from "@/citaciones/configuracion-schemas";
 
 export const CITACIONES_API_PREFIX = "/api/v1/citaciones";
 
+export interface PlantillaVariable {
+  id: string;
+  nombreInterno: string;
+  etiqueta: string;
+  tipo: string;
+  descripcion: string | null;
+  obligatorio: boolean;
+  alcance: string;
+  orden: number;
+}
+
+export interface PlantillaVersionDetalle {
+  numeroVersion: number;
+  html: string;
+  css: string;
+  proyectoGrapes: string;
+  variables: PlantillaVariable[];
+}
+
 export interface Plantilla {
   id: string;
   nombre: string;
@@ -26,6 +45,21 @@ export interface Plantilla {
   creadoEn: string;
   actualizadoEn: string;
   tieneGeneraciones: boolean;
+  motorPdf: string;
+  citacionTitulo: string;
+  cantidadVariables: number;
+  pdfEtiquetaNombre: string;
+  pdfEtiquetaCurso: string;
+  pdfTextoCierre: string;
+  pdfSimboloTema: string;
+  pdfInvitacionResumen: string;
+  pdfEtiquetaTemaRendimiento: string;
+  pdfEtiquetaTemaComportamiento: string;
+  pdfEtiquetaTemaOtros: string;
+}
+
+export interface PlantillaDetalle extends Plantilla {
+  version: PlantillaVersionDetalle;
 }
 
 export interface CitacionesDashboardSummary {
@@ -51,6 +85,8 @@ export interface CrearPlantillaInput {
   citacionesPorPagina?: number;
   tamanoPagina?: "A4" | "carta";
   orientacion?: "vertical" | "horizontal";
+  motorPdf?: "aula_abierta";
+  contenidoInicial?: ActualizarPlantillaInput["contenido"];
 }
 
 export interface Generacion {
@@ -91,6 +127,24 @@ export interface ActualizarPlantillaInput {
   citacionesPorPagina?: number;
   tamanoPagina?: "A4" | "carta";
   orientacion?: "vertical" | "horizontal";
+  contenido?: {
+    html?: string;
+    css?: string;
+    proyectoGrapes?: string;
+    pdf?: {
+      citacion_titulo?: string;
+      texto_cierre?: string;
+      etiqueta_nombre?: string;
+      etiqueta_curso?: string;
+      texto_invitacion?: string;
+      texto_fin_sin_temas?: string;
+      texto_fin_con_temas?: string;
+      simbolo_tema?: string;
+      etiqueta_tema_rendimiento?: string;
+      etiqueta_tema_comportamiento?: string;
+      etiqueta_tema_otros?: string;
+    };
+  };
 }
 
 function isErrorEnvelope(
@@ -192,12 +246,12 @@ export function createCitacionesApiClient(
       }).then((p) => p.item),
 
     getPlantilla: (id: string) =>
-      request<{ item: Plantilla }>(`/plantillas/${encodeURIComponent(id)}`).then(
-        (p) => p.item,
-      ),
+      request<{ item: PlantillaDetalle }>(
+        `/plantillas/${encodeURIComponent(id)}`,
+      ).then((p) => p.item),
 
     updatePlantilla: (id: string, input: ActualizarPlantillaInput) =>
-      request<{ item: Plantilla }>(
+      request<{ item: PlantillaDetalle }>(
         `/plantillas/${encodeURIComponent(id)}`,
         { method: "PATCH", body: input },
       ).then((p) => p.item),

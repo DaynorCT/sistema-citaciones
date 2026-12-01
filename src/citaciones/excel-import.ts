@@ -1,5 +1,7 @@
 import ExcelJS from "exceljs";
 
+import { fechaCalendarioBolivia } from "@/lib/bolivia-fecha";
+
 export interface FilaEstudianteExcel {
   nombre: string;
   referencia: string;
@@ -31,7 +33,7 @@ function cellText(value: ExcelJS.CellValue): string {
     return String(value.text).trim();
   }
   if (value instanceof Date) {
-    return value.toISOString().slice(0, 10);
+    return fechaCalendarioBolivia(value);
   }
   return String(value).trim();
 }

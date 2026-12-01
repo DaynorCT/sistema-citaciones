@@ -16,6 +16,11 @@ export class ConfiguracionService {
     for (const key of CONFIG_KEYS) {
       if (key === "institucion.logo_url") {
         result[key] = map[key] ?? CITACIONES_LOGO_URL_DEFAULT;
+      } else if (key === "citacion.titulo") {
+        result[key] = map[key] ?? "CITACIÓN AULA ABIERTA";
+      } else if (key === "citacion.texto_cierre") {
+        result[key] =
+          map[key] ?? "ATTE. DIRECCIÓN Y MAESTRA DE ÁREA";
       } else {
         result[key] = map[key] ?? "";
       }

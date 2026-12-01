@@ -11,6 +11,8 @@ import {
 import type { CrearGeneracionInput } from "./generacion-schemas";
 import { renderGeneracionPdfBuffer } from "./citacion-pdfmake";
 import { resolveFondoCitacionDataUri } from "./citacion-fondo";
+import { motorPdfDesdeProyecto } from "./plantilla-pdf-motores";
+import { contextoPdfDesdePlantilla } from "./plantilla-pdf-meta";
 import type { PlantillaRenderContext } from "./plantilla-render";
 
 const configuracion = new ConfiguracionService();
@@ -94,11 +96,10 @@ export class GeneracionService {
     const config = await configuracion.getAll();
     const datosGenerales = datosGeneralesFromJson(row.datosGeneralesJson);
     const fondoCitacion = resolveFondoCitacionDataUri();
-    const general = buildRenderContextGeneral(
-      datosGenerales,
-      config,
-      fondoCitacion,
-    );
+    const general = {
+      ...buildRenderContextGeneral(datosGenerales, config, fondoCitacion),
+      ...contextoPdfDesdePlantilla(row.plantillaVersion.proyectoGrapes),
+    };
 
     return row.destinatarios.map((d) => {
       const data = JSON.parse(d.datosJson) as {
@@ -117,6 +118,7 @@ export class GeneracionService {
     const pages = await this.collectPdfPageContexts(generacionId);
     if (!pages || pages.length === 0) return null;
 
-    return renderGeneracionPdfBuffer(pages);
+    const motor = motorPdfDesdeProyecto(row.plantillaVersion.proyectoGrapes);
+    return renderGeneracionPdfBuffer(pages, motor);
   }
 }

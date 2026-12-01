@@ -18,6 +18,10 @@ const FIELD_LABELS: Record<ConfigKey, string> = {
   "institucion.datos": "Datos institucionales",
   "institucion.logo_url": "URL del logotipo (por defecto /logo-citacion.jpg)",
   "impresion.preferencias": "Preferencias de impresión (texto libre)",
+  "citacion.titulo":
+    "Título del PDF (si la plantilla no define uno en proyecto_grapes)",
+  "citacion.texto_cierre":
+    "Cierre del PDF (respaldo si la plantilla no lo define)",
 };
 
 export function ConfiguracionView({ canWrite }: { canWrite: boolean }) {

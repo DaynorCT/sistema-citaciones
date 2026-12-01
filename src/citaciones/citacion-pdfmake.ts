@@ -1,7 +1,7 @@
 import pdfmake from "pdfmake";
 import Roboto from "pdfmake/fonts/Roboto.js";
 
-import { buildGeneracionPdfDefinition } from "./citacion-pdfmake-aula-abierta";
+import { buildGeneracionPdfDefinitionForMotor } from "./plantilla-pdf-motores";
 import { resolveFondoCitacionDataUri } from "./citacion-fondo";
 import type { PlantillaRenderContext } from "./plantilla-render";
 
@@ -15,10 +15,15 @@ function ensurePdfFonts(): void {
 
 export async function renderGeneracionPdfBuffer(
   pages: PlantillaRenderContext[],
+  motorPdf = "aula_abierta",
 ): Promise<Buffer> {
   ensurePdfFonts();
   const watermark = resolveFondoCitacionDataUri();
-  const docDefinition = buildGeneracionPdfDefinition(pages, watermark);
+  const docDefinition = buildGeneracionPdfDefinitionForMotor(
+    motorPdf,
+    pages,
+    watermark,
+  );
   const buffer = await pdfmake.createPdf(docDefinition).getBuffer();
   return Buffer.from(buffer);
 }

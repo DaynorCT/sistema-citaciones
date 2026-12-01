@@ -6,6 +6,8 @@ export const CONFIG_KEYS = [
   "institucion.datos",
   "institucion.logo_url",
   "impresion.preferencias",
+  "citacion.titulo",
+  "citacion.texto_cierre",
 ] as const;
 
 export type ConfigKey = (typeof CONFIG_KEYS)[number];

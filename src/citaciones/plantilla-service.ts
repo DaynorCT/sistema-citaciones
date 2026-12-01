@@ -4,8 +4,18 @@ import { prisma } from "@/lib/prisma";
 
 import type {
   ActualizarPlantillaInput,
+  ContenidoPlantillaInput,
   CrearPlantillaInput,
 } from "./plantilla-schemas";
+
+import { mergePdfEnProyectoGrapes } from "./plantilla-pdf-meta";
+import {
+  AULA_ABIERTA_CSS,
+  AULA_ABIERTA_HTML,
+  AULA_ABIERTA_VARIABLES,
+  PDF_MOTOR_AULA_ABIERTA,
+  proyectoGrapesAulaAbierta,
+} from "./plantilla-aula-abierta-kit";
 
 const PLANTILLA_VACIA = {
   proyectoGrapes: "{}",
@@ -30,9 +40,25 @@ export class PlantillaService {
       },
     });
 
+    if (rows.length === 0) return [];
+
+    const versions = await prisma.plantillaVersion.findMany({
+      where: {
+        OR: rows.map((p) => ({
+          plantillaId: p.id,
+          numeroVersion: p.versionActual,
+        })),
+      },
+      include: { _count: { select: { variables: true } } },
+    });
+    const versionPorPlantilla = new Map(
+      versions.map((v) => [v.plantillaId, v]),
+    );
+
     return rows.map((row) => ({
       plantilla: row,
       tieneGeneraciones: row._count.generaciones > 0,
+      versionActual: versionPorPlantilla.get(row.id) ?? null,
     }));
   }
 
@@ -50,7 +76,104 @@ export class PlantillaService {
     };
   }
 
+  async getWithVersionActual(id: string) {
+    const summary = await this.get(id);
+    if (!summary) return null;
+
+    const version = await prisma.plantillaVersion.findFirst({
+      where: {
+        plantillaId: id,
+        numeroVersion: summary.plantilla.versionActual,
+      },
+      include: { variables: true },
+    });
+    if (!version) return null;
+
+    return {
+      plantilla: summary.plantilla,
+      version,
+      tieneGeneraciones: summary.tieneGeneraciones,
+    };
+  }
+
+  async updateContenidoVersion(
+    id: string,
+    input: ContenidoPlantillaInput,
+  ): Promise<Plantilla | null> {
+    const detail = await this.getWithVersionActual(id);
+    if (!detail) return null;
+
+    const { version } = detail;
+    const html = input.html ?? version.html;
+    const css = input.css ?? version.css;
+    const proyectoGrapes = input.proyectoGrapes ?? version.proyectoGrapes;
+
+    const unchanged =
+      html === version.html &&
+      css === version.css &&
+      proyectoGrapes.trim() === version.proyectoGrapes.trim();
+
+    if (unchanged) return detail.plantilla;
+
+    const nextVersion = detail.plantilla.versionActual + 1;
+
+    return prisma.$transaction(async (tx) => {
+      const created = await tx.plantillaVersion.create({
+        data: {
+          plantillaId: id,
+          numeroVersion: nextVersion,
+          html,
+          css,
+          proyectoGrapes,
+        },
+      });
+
+      if (version.variables.length > 0) {
+        await tx.plantillaVariable.createMany({
+          data: version.variables.map((variable) => ({
+            plantillaVersionId: created.id,
+            nombreInterno: variable.nombreInterno,
+            etiqueta: variable.etiqueta,
+            tipo: variable.tipo,
+            descripcion: variable.descripcion,
+            obligatorio: variable.obligatorio,
+            valorPredeterminado: variable.valorPredeterminado,
+            alcance: variable.alcance,
+            opcionesJson: variable.opcionesJson,
+            orden: variable.orden,
+          })),
+        });
+      }
+
+      return tx.plantilla.update({
+        where: { id },
+        data: { versionActual: nextVersion },
+      });
+    });
+  }
+
   async create(input: CrearPlantillaInput): Promise<Plantilla> {
+    const motor = input.motorPdf ?? PDF_MOTOR_AULA_ABIERTA;
+    const usaAulaAbierta = motor === PDF_MOTOR_AULA_ABIERTA;
+
+    let proyectoGrapes = proyectoGrapesAulaAbierta();
+    if (usaAulaAbierta && input.contenidoInicial?.pdf) {
+      const pdf = input.contenidoInicial.pdf;
+      proyectoGrapes = mergePdfEnProyectoGrapes(proyectoGrapes, {
+        citacion_titulo: pdf.citacion_titulo,
+        texto_cierre: pdf.texto_cierre,
+        etiqueta_nombre: pdf.etiqueta_nombre,
+        etiqueta_curso: pdf.etiqueta_curso,
+        texto_invitacion: pdf.texto_invitacion,
+        texto_fin_sin_temas: pdf.texto_fin_sin_temas,
+        texto_fin_con_temas: pdf.texto_fin_con_temas,
+        simbolo_tema: pdf.simbolo_tema,
+        etiqueta_tema_rendimiento: pdf.etiqueta_tema_rendimiento,
+        etiqueta_tema_comportamiento: pdf.etiqueta_tema_comportamiento,
+        etiqueta_tema_otros: pdf.etiqueta_tema_otros,
+      });
+    }
+
     return prisma.$transaction(async (tx) => {
       const plantilla = await tx.plantilla.create({
         data: {
@@ -63,13 +186,29 @@ export class PlantillaService {
         },
       });
 
-      await tx.plantillaVersion.create({
+      const version = await tx.plantillaVersion.create({
         data: {
           plantillaId: plantilla.id,
           numeroVersion: 1,
-          ...PLANTILLA_VACIA,
+          ...(usaAulaAbierta
+            ? {
+                proyectoGrapes,
+                html: AULA_ABIERTA_HTML,
+                css: AULA_ABIERTA_CSS,
+              }
+            : PLANTILLA_VACIA),
         },
       });
+
+      if (usaAulaAbierta) {
+        await tx.plantillaVariable.createMany({
+          data: AULA_ABIERTA_VARIABLES.map((v) => ({
+            plantillaVersionId: version.id,
+            ...v,
+            descripcion: v.descripcion ?? null,
+          })),
+        });
+      }
 
       return tx.plantilla.update({
         where: { id: plantilla.id },

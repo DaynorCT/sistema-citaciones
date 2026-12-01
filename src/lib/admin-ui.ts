@@ -12,6 +12,7 @@ import {
   type ConfirmedTransition,
 } from "@/lib/admin-api";
 import { visibleCitacionesNavItems } from "@/lib/citaciones-ui";
+import { ZONA_HORARIA_BOLIVIA } from "@/lib/bolivia-fecha";
 export type StatusTone = "success" | "warning" | "danger" | "info" | "neutral";
 
 export interface StatusDescriptor {
@@ -272,7 +273,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat("es", {
   day: "2-digit",
   month: "short",
   year: "numeric",
-  timeZone: "UTC",
+  timeZone: ZONA_HORARIA_BOLIVIA,
 });
 
 const DATE_TIME_FORMAT = new Intl.DateTimeFormat("es", {
@@ -281,7 +282,7 @@ const DATE_TIME_FORMAT = new Intl.DateTimeFormat("es", {
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "UTC",
+  timeZone: ZONA_HORARIA_BOLIVIA,
   hour12: false,
 });
 
@@ -298,7 +299,7 @@ export function formatDate(value: string | null | undefined): string {
 export function formatDateTime(value: string | null | undefined): string {
   const date = parseDate(value);
   if (!date) return "—";
-  return `${DATE_TIME_FORMAT.format(date)} UTC`;
+  return `${DATE_TIME_FORMAT.format(date)} (Bolivia)`;
 }
 
 export function formatNumber(value: number | null | undefined): string {

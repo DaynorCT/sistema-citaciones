@@ -11,11 +11,18 @@ import { useAdminQuery } from "@/components/use-admin-query";
 import { readOffset, useListParams } from "@/components/use-list-params";
 import {
   createCitacionesApiClient,
+  type ActualizarPlantillaInput,
   type Plantilla,
 } from "@/lib/citaciones-api";
 import { DEFAULT_PAGE_LIMIT, describeError, formatDateTime } from "@/lib/admin-ui";
 
 import { PlantillaCreateDialog } from "./plantilla-create-dialog";
+import { PlantillaEditDialog } from "./plantilla-edit-dialog";
+
+function etiquetaMotorPdf(motor: string) {
+  if (motor === "aula_abierta") return "Aula abierta";
+  return motor || "—";
+}
 
 function describeActiva(activa: boolean) {
   return activa
@@ -33,6 +40,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
   const offset = readOffset(params);
 
   const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const action = useAdminAction();
 
   const { data, error, loading, reload } = useAdminQuery(
@@ -47,15 +55,40 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
   async function createPlantilla(form: HTMLFormElement) {
     const body = new FormData(form);
     await action.run(async () => {
-      await api.createPlantilla({
+      const created = await api.createPlantilla({
         nombre: String(body.get("nombre") ?? "").trim(),
         descripcion:
           String(body.get("descripcion") ?? "").trim() || undefined,
+        motorPdf: "aula_abierta",
+        contenidoInicial: {
+          pdf: {
+            citacion_titulo: String(body.get("citacion_titulo") ?? "").trim(),
+            etiqueta_nombre: String(body.get("etiqueta_nombre") ?? "").trim(),
+            etiqueta_curso: String(body.get("etiqueta_curso") ?? "").trim(),
+            texto_invitacion: String(body.get("texto_invitacion") ?? "").trim(),
+            texto_fin_con_temas: String(
+              body.get("texto_fin_con_temas") ?? "",
+            ).trim(),
+            texto_fin_sin_temas: String(
+              body.get("texto_fin_sin_temas") ?? "",
+            ).trim(),
+            simbolo_tema: String(body.get("simbolo_tema") ?? "").trim(),
+            etiqueta_tema_rendimiento: String(
+              body.get("etiqueta_tema_rendimiento") ?? "",
+            ).trim(),
+            etiqueta_tema_comportamiento: String(
+              body.get("etiqueta_tema_comportamiento") ?? "",
+            ).trim(),
+            etiqueta_tema_otros: String(body.get("etiqueta_tema_otros") ?? "").trim(),
+            texto_cierre: String(body.get("texto_cierre") ?? "").trim(),
+          },
+        },
       });
       form.reset();
       setCreating(false);
+      setEditingId(created.id);
       reload();
-      return "Plantilla creada correctamente.";
+      return "Plantilla creada. Revisá variables y datos en el editor.";
     });
   }
 
@@ -64,6 +97,15 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
       await api.updatePlantilla(row.id, { activa: !row.activa });
       reload();
       return row.activa ? "Plantilla desactivada." : "Plantilla activada.";
+    });
+  }
+
+  async function savePlantilla(id: string, input: ActualizarPlantillaInput) {
+    await action.run(async () => {
+      await api.updatePlantilla(id, input);
+      setEditingId(null);
+      reload();
+      return "Plantilla actualizada.";
     });
   }
 
@@ -167,16 +209,50 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                   },
                 },
                 {
-                  key: "version",
-                  header: "Versión",
-                  render: (row) => row.versionActual,
+                  key: "textosPlantilla",
+                  header: "Textos guardados en plantilla",
+                  render: (row) => (
+                    <ul className="plantilla-tabla-textos">
+                      <li>
+                        <strong>Título:</strong> {row.citacionTitulo}
+                        <span className="table-muted"> + materia (Excel)</span>
+                      </li>
+                      <li>
+                        <strong>{row.pdfEtiquetaNombre}</strong> nombre ·{" "}
+                        <strong>{row.pdfEtiquetaCurso}</strong> curso{" "}
+                        <span className="table-muted">(Excel)</span>
+                      </li>
+                      <li>
+                        <strong>Invitación:</strong>{" "}
+                        {row.pdfInvitacionResumen || "—"}
+                        <span className="table-muted">
+                          {" "}
+                          · U.E. (Config.) · fecha/hora (citación)
+                        </span>
+                      </li>
+                      <li>
+                        <strong>Temas (marca × en citación):</strong>{" "}
+                        {row.pdfSimboloTema}{" "}
+                        {row.pdfEtiquetaTemaRendimiento} /{" "}
+                        {row.pdfEtiquetaTemaComportamiento} /{" "}
+                        {row.pdfEtiquetaTemaOtros}
+                      </li>
+                      <li>
+                        <strong>Cierre:</strong> {row.pdfTextoCierre}
+                      </li>
+                    </ul>
+                  ),
                 },
                 {
-                  key: "pagina",
-                  header: "Página",
+                  key: "meta",
+                  header: "Formato",
                   render: (row) => (
                     <>
-                      {row.tamanoPagina} · {row.orientacion} · PDF automático
+                      <p className="table-primary">{etiquetaMotorPdf(row.motorPdf)}</p>
+                      <p className="table-muted">
+                        v{row.versionActual} · {row.cantidadVariables} campos ·{" "}
+                        {row.tamanoPagina} {row.orientacion}
+                      </p>
                     </>
                   ),
                 },
@@ -184,6 +260,20 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                   key: "actualizado",
                   header: "Actualización",
                   render: (row) => formatDateTime(row.actualizadoEn),
+                },
+                {
+                  key: "revisar",
+                  header: "Revisar",
+                  render: (row: Plantilla) => (
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      onClick={() => setEditingId(row.id)}
+                      disabled={action.pending}
+                    >
+                      {canWrite ? "Ver / editar" : "Ver"}
+                    </button>
+                  ),
                 },
                 ...(canWrite
                   ? [
@@ -244,6 +334,15 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
         pending={action.pending}
         onClose={() => setCreating(false)}
         onSubmit={createPlantilla}
+      />
+
+      <PlantillaEditDialog
+        plantillaId={editingId}
+        open={editingId !== null}
+        canWrite={canWrite}
+        pending={action.pending}
+        onClose={() => setEditingId(null)}
+        onSubmit={savePlantilla}
       />
     </>
   );
