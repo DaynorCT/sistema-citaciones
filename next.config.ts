@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: process.cwd(),
   poweredByHeader: false,
-  serverExternalPackages: ["argon2", "better-sqlite3"],
+  serverExternalPackages: ["argon2", "pdfmake"],
 };
 
 export default nextConfig;

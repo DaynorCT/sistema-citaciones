@@ -1,5 +1,6 @@
 import argon2 from "argon2";
 
+import { verifyPassword } from "@/auth/password";
 import { prisma } from "@/lib/prisma";
 
 /** Credenciales de desarrollo (solo seed; no usar en producción). */
@@ -62,6 +63,15 @@ export async function ensureDevSeedUsuario(): Promise<"created" | "updated" | "u
       },
     });
     return "created";
+  }
+
+  const passwordOk = await verifyPassword(
+    existing.hashContrasena,
+    DEV_SEED_PASSWORD,
+  );
+  const roleOk = existing.rol === "super_admin" && existing.estado === "activo";
+  if (passwordOk && roleOk) {
+    return "unchanged";
   }
 
   await prisma.usuario.update({

@@ -19,7 +19,7 @@ T4 S2 CRUD plantillas y versiones (listar/crear/activar/duplicar/eliminar API+UI
 T5 S2 Configuración institucional API+UI | done
 T6 S2 Dashboard Prisma | done
 T7 S2 GrapesJS diseñador | pending
-T6 S2 Generación + Excel + PDF | pending
+T6 S2 Generación + Excel + HTML + PDF pdfmake | done (MVP)
 
 ## Log
 

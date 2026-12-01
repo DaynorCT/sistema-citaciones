@@ -1,0 +1,312 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import { DataTable } from "@/components/data-table";
+import { GeneracionPdfPreviewDialog } from "@/components/generacion-pdf-preview-dialog";
+import { ErrorState, InlineNotice, LoadingState } from "@/components/states";
+import { useAdminAction } from "@/components/use-admin-action";
+import { useAdminQuery } from "@/components/use-admin-query";
+import {
+  createCitacionesApiClient,
+  type CrearGeneracionInput,
+  type Plantilla,
+} from "@/lib/citaciones-api";
+import { describeError } from "@/lib/admin-ui";
+
+function hoyIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function NuevaCitacionView() {
+  const api = useMemo(() => createCitacionesApiClient(), []);
+  const action = useAdminAction();
+
+  const { data, error, loading } = useAdminQuery(
+    () => api.listPlantillas({ activa: true, limit: 50, offset: 0 }),
+    [],
+  );
+
+  const plantillas = data?.items ?? [];
+  const [plantillaId, setPlantillaId] = useState("");
+  const [nombre, setNombre] = useState("");
+  const [fechaEmision, setFechaEmision] = useState(hoyIso);
+  const [fechaReunion, setFechaReunion] = useState("");
+  const [horaReunion, setHoraReunion] = useState("18:00");
+  const [lugarReunion, setLugarReunion] = useState("");
+  const [temaRendimiento, setTemaRendimiento] = useState(true);
+  const [temaComportamiento, setTemaComportamiento] = useState(false);
+  const [temaOtros, setTemaOtros] = useState(false);
+  const [textoOtros, setTextoOtros] = useState("");
+  const [filas, setFilas] = useState<CrearGeneracionInput["destinatarios"]>([]);
+  const [advertencias, setAdvertencias] = useState<string[]>([]);
+  const [generacionId, setGeneracionId] = useState<string | null>(null);
+  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const plantillaSeleccionada = plantillas.find((p) => p.id === plantillaId);
+
+  async function onExcelChange(file: File | null) {
+    if (!file) return;
+    setAdvertencias([]);
+    setGeneracionId(null);
+    await action.run(async () => {
+      const resultado = await api.parseExcelEstudiantes(file);
+      setFilas(resultado.filas);
+      setAdvertencias(resultado.advertencias);
+      if (!nombre.trim() && file.name) {
+        setNombre(file.name.replace(/\.[^.]+$/, ""));
+      }
+      return resultado.filas.length > 0
+        ? `Se importaron ${resultado.filas.length} estudiantes.`
+        : "No se importaron filas válidas.";
+    });
+  }
+
+  async function generar(event: React.FormEvent) {
+    event.preventDefault();
+    setFormError(null);
+    if (!plantillaId) {
+      setFormError("Seleccione una plantilla activa.");
+      return;
+    }
+    if (filas.length === 0) {
+      setFormError("Importe un Excel con al menos un estudiante.");
+      return;
+    }
+
+    await action.run(async () => {
+      const item = await api.createGeneracion({
+        nombre: nombre.trim() || `Citación ${fechaReunion || hoyIso()}`,
+        plantillaId,
+        datosGenerales: {
+          fechaEmision,
+          fechaReunion,
+          horaReunion,
+          lugarReunion: lugarReunion.trim() || undefined,
+          temaRendimiento,
+          temaComportamiento,
+          temaOtros,
+          textoOtros: temaOtros ? textoOtros.trim() : undefined,
+        },
+        destinatarios: filas,
+      });
+      setGeneracionId(item.id);
+      setPdfPreviewOpen(true);
+      return `Generación creada (${item.cantidadEstudiantes} citaciones).`;
+    });
+  }
+
+  if (loading) return <LoadingState label="Cargando plantillas…" />;
+  if (error) return <ErrorState message={describeError(error)} />;
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Nueva citación</h1>
+          <p className="page-lead">
+            Elija plantilla, fechas, temas e importe estudiantes desde Excel
+            (columnas: nombre, referencia o curso; materia opcional).
+          </p>
+        </div>
+      </div>
+
+      {formError ? (
+        <InlineNotice tone="error" message={formError} />
+      ) : null}
+      {action.notice ? (
+        <InlineNotice tone={action.notice.tone} message={action.notice.message} />
+      ) : null}
+
+      <form className="card form-stack" onSubmit={generar}>
+        <label className="field">
+          <span className="field-label">Nombre de la generación</span>
+          <input
+            type="text"
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            placeholder="Ej. Aula abierta noviembre"
+          />
+        </label>
+
+        <label className="field">
+          <span className="field-label">Plantilla</span>
+          <select
+            required
+            value={plantillaId}
+            onChange={(e) => setPlantillaId(e.target.value)}
+          >
+            <option value="">Seleccionar…</option>
+            {plantillas.map((p: Plantilla) => (
+              <option key={p.id} value={p.id}>
+                {p.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {plantillaSeleccionada ? (
+          <p className="cell-muted">
+            Versión {plantillaSeleccionada.versionActual} ·{" "}
+            {plantillaSeleccionada.tamanoPagina}{" "}
+            {plantillaSeleccionada.orientacion}
+          </p>
+        ) : plantillas.length === 0 ? (
+          <p className="cell-muted">
+            No hay plantillas activas. Ejecute la app en desarrollo para el seed
+            o active una plantilla en el menú Plantillas.
+          </p>
+        ) : null}
+
+        <div className="form-grid">
+          <label className="field">
+            <span className="field-label">Fecha de emisión</span>
+            <input
+              type="date"
+              required
+              value={fechaEmision}
+              onChange={(e) => setFechaEmision(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Fecha de reunión</span>
+            <input
+              type="date"
+              required
+              value={fechaReunion}
+              onChange={(e) => setFechaReunion(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Hora</span>
+            <input
+              type="time"
+              required
+              value={horaReunion}
+              onChange={(e) => setHoraReunion(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Lugar (opcional)</span>
+            <input
+              type="text"
+              value={lugarReunion}
+              onChange={(e) => setLugarReunion(e.target.value)}
+            />
+          </label>
+        </div>
+
+        <fieldset className="field">
+          <legend className="field-label">Temas a tratar</legend>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={temaRendimiento}
+              onChange={(e) => setTemaRendimiento(e.target.checked)}
+            />
+            Rendimiento académico
+          </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={temaComportamiento}
+              onChange={(e) => setTemaComportamiento(e.target.checked)}
+            />
+            Comportamiento y convivencia
+          </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={temaOtros}
+              onChange={(e) => setTemaOtros(e.target.checked)}
+            />
+            Otros
+          </label>
+          {temaOtros ? (
+            <input
+              type="text"
+              className="mt-8"
+              placeholder="Detalle del tema «Otros»"
+              value={textoOtros}
+              onChange={(e) => setTextoOtros(e.target.value)}
+            />
+          ) : null}
+        </fieldset>
+
+        <label className="field">
+          <span className="field-label">Excel de estudiantes</span>
+          <input
+            type="file"
+            accept=".xlsx,.xls"
+            disabled={action.pending}
+            onChange={(e) => onExcelChange(e.target.files?.[0] ?? null)}
+          />
+        </label>
+
+        {advertencias.length > 0 ? (
+          <p className="cell-muted" role="status">
+            {advertencias.join(" ")}
+          </p>
+        ) : null}
+
+        {filas.length > 0 ? (
+          <section aria-label="Vista previa importación">
+            <h2 className="section-title">Estudiantes importados ({filas.length})</h2>
+            <DataTable
+              caption="Estudiantes importados"
+              columns={[
+                {
+                  key: "nombre",
+                  header: "Nombre",
+                  render: (row) => row.nombre,
+                },
+                {
+                  key: "referencia",
+                  header: "Referencia",
+                  render: (row) => row.referencia,
+                },
+                {
+                  key: "materia",
+                  header: "Materia",
+                  render: (row) => row.materia ?? "—",
+                },
+              ]}
+              rows={filas}
+              rowKey={(row) => `${row.nombre}-${row.referencia}`}
+            />
+          </section>
+        ) : null}
+
+        <div className="form-actions">
+          <button
+            type="submit"
+            className="btn btn--primary"
+            disabled={action.pending || filas.length === 0}
+          >
+            Generar citaciones
+          </button>
+          {generacionId ? (
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setPdfPreviewOpen(true)}
+            >
+              Vista previa PDF
+            </button>
+          ) : null}
+        </div>
+      </form>
+
+      {generacionId ? (
+        <GeneracionPdfPreviewDialog
+          open={pdfPreviewOpen}
+          title="Citaciones generadas"
+          pdfPreviewUrl={api.pdfGeneracionUrl(generacionId, true)}
+          pdfDownloadUrl={api.pdfGeneracionUrl(generacionId)}
+          onClose={() => setPdfPreviewOpen(false)}
+        />
+      ) : null}
+    </>
+  );
+}

@@ -2,7 +2,7 @@ import { PASSWORD_MAX_LENGTH } from "@/auth/password";
 import { isAdminApiError, adminError } from "@/http/errors";
 import { readOptionalJsonBody } from "@/http/json";
 import { jsonResponse } from "@/http/responses";
-import { optionalEmail } from "@/admin/validation";
+import { optionalEmail } from "@/http/validation";
 
 import { requireUsuarioSession } from "./guard";
 import { runCitacionesRequest } from "./runner";

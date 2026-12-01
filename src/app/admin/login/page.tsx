@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { CITACIONES_LOGO_ALT, CITACIONES_LOGO_SRC } from "@/lib/citaciones-branding";
+
 import { LoginForm } from "./login-form";
 import { resolveServerSession } from "../session";
 
@@ -18,7 +20,7 @@ export default async function AdminLoginPage() {
     <div className="login-shell">
       <div className="login-card">
         <header className="brand">
-          <img src="/logo-sidn.png" alt="SIDN" className="brand-logo" />
+          <img src={CITACIONES_LOGO_SRC} alt={CITACIONES_LOGO_ALT} className="brand-logo" />
         </header>
 
         <div>

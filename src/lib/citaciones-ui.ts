@@ -14,7 +14,7 @@ export const CITACIONES_NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/admin/nueva-citacion",
     label: "Nueva citación",
-    description: "Elegir plantilla, completar datos y generar documentos.",
+    description: "Elegir plantilla, completar datos y generar PDF.",
   },
   {
     href: "/admin/historial",

@@ -1,5 +1,3 @@
-import { DomainError } from "@/licensing/errors";
-
 export const ADMIN_ERROR_CODES = [
   "VALIDATION_ERROR",
   "INVALID_CREDENTIALS",
@@ -110,23 +108,6 @@ const ERROR_MESSAGE: Readonly<Record<AdminErrorCode, string>> = {
   SERVICE_UNAVAILABLE: "El servicio no está disponible en este momento.",
 };
 
-/** Domain error codes raised by the licensing domain and their admin code. */
-const DOMAIN_ERROR_CODES: Readonly<Record<string, AdminErrorCode>> = {
-  TEACHER_NOT_FOUND: "TEACHER_NOT_FOUND",
-  LICENSE_NOT_FOUND: "LICENSE_NOT_FOUND",
-  ACTIVATION_CODE_NOT_FOUND: "ACTIVATION_CODE_NOT_FOUND",
-  ACTIVATION_NOT_FOUND: "ACTIVATION_NOT_FOUND",
-  INVALID_TEACHER: "INVALID_TEACHER",
-  INVALID_LICENSE: "INVALID_LICENSE",
-  INVALID_LICENSE_POLICY: "INVALID_LICENSE_POLICY",
-  INVALID_LICENSE_EXTENSION: "INVALID_LICENSE_EXTENSION",
-  INVALID_CODE_EXPIRY: "INVALID_CODE_EXPIRY",
-  LICENSE_REVOKED: "LICENSE_REVOKED",
-  INVALID_LICENSE_TRANSITION: "INVALID_LICENSE_TRANSITION",
-  INVALID_CODE_TRANSITION: "INVALID_CODE_TRANSITION",
-  INVALID_ACTIVATION_TRANSITION: "INVALID_ACTIVATION_TRANSITION",
-};
-
 export interface AdminErrorDetails {
   [key: string]: unknown;
 }
@@ -170,11 +151,6 @@ export function isAdminApiError(error: unknown): error is AdminApiError {
  */
 export function toAdminApiError(error: unknown): AdminApiError {
   if (isAdminApiError(error)) return error;
-
-  if (error instanceof DomainError) {
-    const mapped = DOMAIN_ERROR_CODES[error.code];
-    return mapped ? adminError(mapped) : adminError("VALIDATION_ERROR");
-  }
 
   if (isUniqueConstraintError(error)) {
     return adminError("CONFLICT");

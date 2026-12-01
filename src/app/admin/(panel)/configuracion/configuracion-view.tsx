@@ -16,7 +16,7 @@ const FIELD_LABELS: Record<ConfigKey, string> = {
   "institucion.nombre": "Nombre de la institución",
   "institucion.ciudad": "Ciudad",
   "institucion.datos": "Datos institucionales",
-  "institucion.logo_url": "URL del logotipo",
+  "institucion.logo_url": "URL del logotipo (por defecto /logo-citacion.jpg)",
   "impresion.preferencias": "Preferencias de impresión (texto libre)",
 };
 
@@ -100,6 +100,11 @@ export function ConfiguracionView({ canWrite }: { canWrite: boolean }) {
                     id={key}
                     name={key}
                     defaultValue={data[key]}
+                    placeholder={
+                      key === "institucion.logo_url"
+                        ? "/logo-citacion.jpg"
+                        : undefined
+                    }
                     maxLength={key === "institucion.logo_url" ? 2000 : 500}
                     disabled={!canWrite || action.pending}
                   />

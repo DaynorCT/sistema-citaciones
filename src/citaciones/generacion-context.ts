@@ -1,0 +1,49 @@
+import { CITACIONES_LOGO_SRC } from "@/lib/citaciones-branding";
+
+import type { ConfigKey } from "./configuracion-schemas";
+import type { DatosGeneralesGeneracion } from "./generacion-schemas";
+import type { PlantillaRenderContext } from "./plantilla-render";
+
+export function buildRenderContextGeneral(
+  datos: DatosGeneralesGeneracion,
+  configuracion: Record<ConfigKey, string>,
+  fondoCitacion?: string,
+): PlantillaRenderContext {
+  return {
+    institucion_nombre:
+      configuracion["institucion.nombre"] || "Institución educativa",
+    institucion_ciudad: configuracion["institucion.ciudad"] || "",
+    institucion_datos: configuracion["institucion.datos"] || "",
+    fecha_emision: datos.fechaEmision,
+    fecha_reunion: datos.fechaReunion,
+    hora_reunion: datos.horaReunion,
+    lugar_reunion: datos.lugarReunion ?? "",
+    tema_rendimiento: datos.temaRendimiento ? "1" : "",
+    tema_comportamiento: datos.temaComportamiento ? "1" : "",
+    tema_otros: datos.temaOtros ? "1" : "",
+    texto_otros: datos.textoOtros ?? "",
+    fondo_citacion: fondoCitacion ?? CITACIONES_LOGO_SRC,
+    logo_institucion:
+      configuracion["institucion.logo_url"]?.trim() || CITACIONES_LOGO_SRC,
+  };
+}
+
+export function buildRenderContextDestinatario(
+  fila: { nombre: string; referencia: string; materia?: string },
+): PlantillaRenderContext {
+  const materia = fila.materia?.trim() ?? "";
+  const parrafoInvitacion = materia
+    ? `En el marco de la asignatura ${materia}, se cita a reunión de aula abierta.`
+    : "Se cita a reunión de aula abierta en el siguiente curso o grupo.";
+  return {
+    nombre: fila.nombre,
+    referencia: fila.referencia,
+    materia,
+    parrafo_invitacion: parrafoInvitacion,
+  };
+}
+
+export function datosGeneralesFromJson(json: string): DatosGeneralesGeneracion {
+  const parsed = JSON.parse(json) as DatosGeneralesGeneracion;
+  return parsed;
+}

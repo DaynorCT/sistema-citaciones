@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/prisma";
 
+import { CITACIONES_LOGO_URL_DEFAULT } from "@/lib/citaciones-branding";
+
 import { CONFIG_KEYS, type ConfigKey } from "./configuracion-schemas";
 
 export class ConfiguracionService {
@@ -12,7 +14,11 @@ export class ConfiguracionService {
 
     const result = {} as Record<ConfigKey, string>;
     for (const key of CONFIG_KEYS) {
-      result[key] = map[key] ?? "";
+      if (key === "institucion.logo_url") {
+        result[key] = map[key] ?? CITACIONES_LOGO_URL_DEFAULT;
+      } else {
+        result[key] = map[key] ?? "";
+      }
     }
     return result;
   }

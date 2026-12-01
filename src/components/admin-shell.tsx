@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import type { Administrator } from "@/lib/admin-api";
 import { visibleNavItems } from "@/lib/admin-ui";
+import { CITACIONES_LOGO_ALT, CITACIONES_LOGO_SRC } from "@/lib/citaciones-branding";
 
 import { AdminUserMenu } from "./admin-user-menu";
 
@@ -57,7 +58,7 @@ export function AdminShell({
       <div className="shell">
         <aside className="sidebar" aria-label="Navegación del panel">
           <div className="brand">
-            <img src="/logo-sidn.png" alt="Citaciones" className="brand-logo" />
+            <img src={CITACIONES_LOGO_SRC} alt={CITACIONES_LOGO_ALT} className="brand-logo" />
           </div>
 
           <nav aria-label="Secciones del panel">

@@ -53,6 +53,37 @@ export interface CrearPlantillaInput {
   orientacion?: "vertical" | "horizontal";
 }
 
+export interface Generacion {
+  id: string;
+  nombre: string;
+  plantillaId: string;
+  plantillaVersionId: string;
+  cantidadEstudiantes: number;
+  creadoEn: string;
+  plantilla: { nombre: string };
+  plantillaVersion: { numeroVersion: number };
+}
+
+export interface CrearGeneracionInput {
+  nombre: string;
+  plantillaId: string;
+  datosGenerales: {
+    fechaEmision: string;
+    fechaReunion: string;
+    horaReunion: string;
+    lugarReunion?: string;
+    temaRendimiento?: boolean;
+    temaComportamiento?: boolean;
+    temaOtros?: boolean;
+    textoOtros?: string;
+  };
+  destinatarios: {
+    nombre: string;
+    referencia: string;
+    materia?: string;
+  }[];
+}
+
 export interface ActualizarPlantillaInput {
   nombre?: string;
   descripcion?: string | null;
@@ -182,5 +213,51 @@ export function createCitacionesApiClient(
         `/plantillas/${encodeURIComponent(id)}/duplicate`,
         { method: "POST", body: {} },
       ).then((p) => p.item),
+
+    listGeneraciones: (params?: { limit?: number; offset?: number }) =>
+      request<ListResult<Generacion>>("/generaciones", { query: params }),
+
+    createGeneracion: (input: CrearGeneracionInput) =>
+      request<{ item: Generacion }>("/generaciones", {
+        method: "POST",
+        body: input,
+      }).then((p) => p.item),
+
+    parseExcelEstudiantes: async (archivo: File) => {
+      const form = new FormData();
+      form.set("archivo", archivo);
+      const url = `${CITACIONES_API_PREFIX}/generaciones/parse-excel`;
+      let response: Response;
+      try {
+        response = await fetchImpl(url, {
+          method: "POST",
+          body: form,
+          credentials: "include",
+          cache: "no-store",
+        });
+      } catch {
+        throw new AdminApiError(
+          "NETWORK_ERROR",
+          "No se pudo conectar con el servidor.",
+          0,
+        );
+      }
+      const payload = await readJson(response);
+      if (!response.ok) {
+        const envelope = isErrorEnvelope(payload) ? payload.error : undefined;
+        throw new AdminApiError(
+          envelope?.code ?? "UNKNOWN_ERROR",
+          envelope?.message ?? "Ocurrió un error inesperado.",
+          response.status,
+        );
+      }
+      return payload as {
+        filas: CrearGeneracionInput["destinatarios"];
+        advertencias: string[];
+      };
+    },
+
+    pdfGeneracionUrl: (id: string, inline = false) =>
+      `${CITACIONES_API_PREFIX}/generaciones/${encodeURIComponent(id)}/pdf${inline ? "?inline=1" : ""}`,
   };
 }

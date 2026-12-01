@@ -1835,3 +1835,21 @@ tbody tr:last-child td {
     scroll-behavior: auto !important;
   }
 }
+
+/* PDF preview dialog */
+
+.pdf-preview-shell {
+  margin-top: var(--space-md);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #525659;
+}
+
+.pdf-preview-frame {
+  display: block;
+  width: 100%;
+  height: min(68vh, 640px);
+  border: none;
+  background: #fff;
+}

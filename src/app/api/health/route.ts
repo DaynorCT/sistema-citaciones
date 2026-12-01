@@ -1,23 +1,13 @@
-import { getDatabase } from "@/db/client";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export function GET(): Response {
+export async function GET(): Promise<Response> {
   try {
-    const database = getDatabase();
-    const foundation = database.sqlite
-      .prepare(
-        "SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = 'administrators'",
-      )
-      .get();
-
-    if (!foundation) {
-      throw new Error("Database migrations are not applied.");
-    }
-
+    await prisma.$queryRaw`SELECT 1`;
     return Response.json(
-      { status: "ok" },
+      { status: "ok", database: "citaciones" },
       { headers: { "cache-control": "no-store" } },
     );
   } catch {

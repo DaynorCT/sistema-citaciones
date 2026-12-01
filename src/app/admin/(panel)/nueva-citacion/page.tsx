@@ -1,4 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { LoadingState } from "@/components/states";
+
+import { NuevaCitacionView } from "./nueva-citacion-view";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Nueva citación",
@@ -6,14 +13,8 @@ export const metadata: Metadata = {
 
 export default function NuevaCitacionPage() {
   return (
-    <div className="page-stack">
-      <header className="page-header">
-        <h1 className="page-title">Nueva citación</h1>
-        <p className="page-lead">
-          Flujo de generación: plantilla, variables, estudiantes y PDF. En
-          desarrollo.
-        </p>
-      </header>
-    </div>
+    <Suspense fallback={<LoadingState label="Cargando…" />}>
+      <NuevaCitacionView />
+    </Suspense>
   );
 }

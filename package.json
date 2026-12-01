@@ -12,27 +12,31 @@
     "test:watch": "vitest",
     "usuario:bootstrap": "tsx src/citaciones/bootstrap-usuario-cli.ts",
     "usuario:seed": "tsx src/citaciones/seed-usuario-cli.ts",
-    "predev": "npm run usuario:seed",
+    "plantilla:seed": "tsx src/citaciones/seed-plantilla-cli.ts",
+    "db:reset": "tsx src/citaciones/db-reset-cli.ts",
+    "predev": "npm run usuario:seed && npm run plantilla:seed",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate"
   },
   "dependencies": {
-    "argon2": "0.45.2",
-    "better-sqlite3": "13.1.1",
     "@prisma/client": "^6.19.0",
-    "drizzle-orm": "0.45.4",
+    "argon2": "0.45.2",
+
+    "exceljs": "^4.4.0",
     "next": "16.4.6",
+    "pdfmake": "^0.3.15",
     "prisma": "^6.19.0",
-    "zod": "^4.1.12",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tsx": "4.20.3"
+    "tsx": "4.20.3",
+    "zod": "^4.1.12"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "7.6.13",
+
     "@types/node": "^22.20.5",
+    "@types/pdfmake": "^0.3.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "typescript": "~6.0.3",
