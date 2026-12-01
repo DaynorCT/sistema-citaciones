@@ -5,6 +5,14 @@ import {
   buildGeneracionPdfDefinition,
 } from "@/citaciones/citacion-pdfmake-aula-abierta";
 
+const fila = (nombre: string) => ({
+  nombre,
+  referencia: "1° A",
+  institucion_nombre: "U.E. Ejemplo",
+  fecha_reunion: "lunes 23",
+  hora_reunion: "16:00",
+});
+
 describe("citacion-pdfmake", () => {
   it("muestra casillas RENDIMIENTO / COMPORTAMIENTO / OTROS", () => {
     const content = buildCitacionAulaAbiertaBlock({
@@ -23,31 +31,36 @@ describe("citacion-pdfmake", () => {
     expect(serialized).toContain("JUAN PÉREZ");
   });
 
-  it("agrupa varias citaciones en la misma hoja física", () => {
-    const def = buildGeneracionPdfDefinition(
-      [
-        { nombre: "A", referencia: "1" },
-        { nombre: "B", referencia: "2" },
-      ],
-      undefined,
-      2,
-    );
-    const breaks = JSON.stringify(def.content).split("pageBreak").length - 1;
-    expect(breaks).toBe(0);
-    expect(JSON.stringify(def.content)).toContain("dash");
+  it("encadena citaciones en un flujo continuo sin saltos forzados", () => {
+    const def = buildGeneracionPdfDefinition([fila("A"), fila("B")]);
+    const serialized = JSON.stringify(def.content);
+    expect(serialized).not.toContain("pageBreak");
+    expect(serialized).toContain("dash");
   });
 
-  it("crea una hoja nueva cuando excede citacionesPorPagina", () => {
+  it("no parte una citación: cada bloque es indivisible", () => {
+    const def = buildGeneracionPdfDefinition([fila("A"), fila("B")]);
+    const unbreakables =
+      JSON.stringify(def.content).split('"unbreakable":true').length - 1;
+    expect(unbreakables).toBeGreaterThanOrEqual(2);
+  });
+
+  it("incluye marca de agua por citación, no por página", () => {
     const def = buildGeneracionPdfDefinition(
-      [
-        { nombre: "A", referencia: "1" },
-        { nombre: "B", referencia: "2" },
-        { nombre: "C", referencia: "3" },
-      ],
-      undefined,
-      2,
+      [fila("A"), fila("B")],
+      "data:image/jpeg;base64,abc",
     );
-    const breaks = JSON.stringify(def.content).split("pageBreak").length - 1;
-    expect(breaks).toBe(1);
+    const serialized = JSON.stringify(def);
+    expect(def.background).toBeUndefined();
+    expect(serialized.split("data:image/jpeg;base64,abc").length - 1).toBe(2);
+  });
+
+  it("pone una entrada por destinatario en el flujo", () => {
+    const muchas = Array.from({ length: 12 }, (_, i) => fila(`Alumno ${i + 1}`));
+    const def = buildGeneracionPdfDefinition(
+      muchas,
+      "data:image/jpeg;base64,x",
+    );
+    expect(Array.isArray(def.content) ? def.content.length : 0).toBe(12);
   });
 });

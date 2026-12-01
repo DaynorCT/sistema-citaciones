@@ -117,8 +117,6 @@ export class GeneracionService {
     const pages = await this.collectPdfPageContexts(generacionId);
     if (!pages || pages.length === 0) return null;
 
-    return renderGeneracionPdfBuffer(pages, {
-      citacionesPorPagina: row.plantilla.citacionesPorPagina,
-    });
+    return renderGeneracionPdfBuffer(pages);
   }
 }

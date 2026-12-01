@@ -149,9 +149,9 @@ export async function ensurePlantillaAulaAbierta(): Promise<
         data: {
           nombre: PLANTILLA_AULA_ABIERTA_NOMBRE,
           descripcion:
-            "Modelo recomendado: reunión de aula abierta con temas RENDIMIENTO / COMPORTAMIENTO / OTROS.",
+            "Aula abierta (RENDIMIENTO / COMPORTAMIENTO / OTROS). En el PDF entran las citaciones que quepan por hoja sin cortar.",
           activa: true,
-          citacionesPorPagina: 2,
+          citacionesPorPagina: 1,
           tamanoPagina: "A4",
           orientacion: "vertical",
           versionActual: 1,
@@ -212,13 +212,6 @@ export async function ensurePlantillaAulaAbierta(): Promise<
   }
 
   if (version.html.trim() === HTML.trim() && version.css.trim() === CSS.trim()) {
-    if (existing.citacionesPorPagina !== 2) {
-      await prisma.plantilla.update({
-        where: { id: existing.id },
-        data: { citacionesPorPagina: 2 },
-      });
-      return "updated";
-    }
     return "unchanged";
   }
 

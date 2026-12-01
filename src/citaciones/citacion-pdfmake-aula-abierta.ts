@@ -1,16 +1,26 @@
-import type {
-  Content,
-  ContextPageSize,
-  StyleDictionary,
-  TDocumentDefinitions,
-} from "pdfmake/interfaces";
+import type { Content, StyleDictionary, TDocumentDefinitions } from "pdfmake/interfaces";
 
 import type { PlantillaRenderContext } from "./plantilla-render";
 
-const WATERMARK_OPACITY = 0.11;
-const MARGIN: [number, number, number, number] = [52, 56, 52, 56];
-const PAGE_BODY_HEIGHT = 841.89 - MARGIN[1] - MARGIN[3];
-const DEFAULT_CITACIONES_POR_PAGINA = 2;
+const WATERMARK_OPACITY = 0.1;
+/** Márgenes mínimos para aprovechar la hoja. */
+const MARGIN: [number, number, number, number] = [36, 12, 36, 22];
+/** Logo pequeño: más citaciones por hoja. */
+const WATERMARK_LOGO_SIZE = 62;
+/** 1.ª citación: posición de la marca de agua. */
+const WATERMARK_LOGO_TOP = 50;
+const TEXTO_SOLAPE_SOBRE_LOGO = 52;
+/** Citaciones tras el troquel: menos hueco arriba del título. */
+const WATERMARK_LOGO_TOP_SIGUIENTE = 18;
+const TEXTO_SOLAPE_SOBRE_LOGO_SIGUIENTE = 44;
+/** Solo la 1.ª citación del flujo (evita solapar bloques). */
+const CITACION_MARGEN_SUPERIOR_PRIMERA = -10;
+/** Espacio bajo el cierre y encima de la línea de corte. */
+const TROQUEL_MARGEN_SUP = 5;
+/** Bajo la línea: casi nada; el acercamiento lo hace la citación siguiente. */
+const TROQUEL_MARGEN_INF = 0;
+/** Tira arriba la citación que sigue al troquel (sin mover la línea). */
+const CITACION_MARGEN_DESPUES_TROQUEL = -22;
 
 function str(context: PlantillaRenderContext, key: string): string {
   const raw = context[key];
@@ -56,7 +66,7 @@ function textoInvitacion(context: PlantillaRenderContext): Content {
 function lineaTemas(context: PlantillaRenderContext): Content {
   const casilla = (activo: boolean, etiqueta: string) => ({
     text: `[${activo ? "X" : " "}] ${etiqueta}`,
-    fontSize: 10,
+    fontSize: 8,
     bold: true,
     width: "auto",
   });
@@ -67,56 +77,39 @@ function lineaTemas(context: PlantillaRenderContext): Content {
       casilla(hasFlag(context, "tema_comportamiento"), "COMPORTAMIENTO"),
       casilla(hasFlag(context, "tema_otros"), "OTROS"),
     ],
-    columnGap: 14,
-    margin: [0, 4, 0, 10],
-  };
-}
-
-function separadorTroquel(): Content {
-  return {
-    canvas: [
-      {
-        type: "line",
-        x1: 0,
-        y1: 0,
-        x2: 491,
-        y2: 0,
-        lineWidth: 0.8,
-        dash: { length: 5, space: 4 },
-      },
-    ],
-    margin: [0, 6, 0, 14],
+    columnGap: 8,
+    margin: [0, 0, 0, 2],
   };
 }
 
 const STYLES: StyleDictionary = {
   title: {
-    fontSize: 13,
+    fontSize: 9,
     bold: true,
     alignment: "center",
-    margin: [0, 0, 0, 10],
-    characterSpacing: 0.5,
+    margin: [0, 0, 0, 2],
+    characterSpacing: 0.3,
   },
   body: {
-    fontSize: 11,
-    lineHeight: 1.35,
-    margin: [0, 0, 0, 8],
+    fontSize: 8,
+    lineHeight: 1.12,
+    margin: [0, 0, 0, 2],
   },
   estudiante: {
-    fontSize: 11,
-    margin: [0, 0, 0, 8],
+    fontSize: 8,
+    margin: [0, 0, 0, 2],
   },
   pieFecha: {
-    fontSize: 10,
+    fontSize: 7.5,
     alignment: "right",
-    margin: [0, 8, 0, 4],
+    margin: [0, 2, 0, 0],
   },
   cierre: {
-    fontSize: 10,
+    fontSize: 7.5,
     bold: true,
     alignment: "center",
-    margin: [0, 6, 0, 0],
-    characterSpacing: 0.3,
+    margin: [0, 1, 0, 0],
+    characterSpacing: 0.2,
   },
 };
 
@@ -168,78 +161,111 @@ export function buildCitacionAulaAbiertaPageContent(
   return buildCitacionAulaAbiertaBlock(context);
 }
 
-function watermarkBackground(
-  watermarkDataUri: string | undefined,
-  pageSize: ContextPageSize,
-): Content | null {
-  if (!watermarkDataUri?.startsWith("data:")) return null;
-  const width = pageSize.width * 0.52;
-  const height = pageSize.height * 0.38;
+/** Línea de troquel al pie del bloque, debajo de «ATTE. DIRECCIÓN…». */
+function lineaTroquelAlPie(): Content {
   return {
-    image: watermarkDataUri,
-    width,
-    height,
-    opacity: WATERMARK_OPACITY,
-    absolutePosition: {
-      x: (pageSize.width - width) / 2,
-      y: pageSize.height * 0.34,
-    },
+    canvas: [
+      {
+        type: "line",
+        x1: 0,
+        y1: 0,
+        x2: 507,
+        y2: 0,
+        lineWidth: 0.85,
+        dash: { length: 5, space: 4 },
+      },
+    ],
+    margin: [0, TROQUEL_MARGEN_SUP, 0, TROQUEL_MARGEN_INF],
   };
 }
 
-function chunkContexts<T>(items: T[], size: number): T[][] {
-  const groups: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    groups.push(items.slice(i, i + size));
+/** Texto de la citación con logo de fondo centrado en ese bloque. */
+function buildCitacionConMarcaDeAgua(
+  context: PlantillaRenderContext,
+  watermarkDataUri: string | undefined,
+  indiceEnFlujo: number,
+  hayCitacionDespues: boolean,
+): Content {
+  const contenido = buildCitacionAulaAbiertaBlock(context);
+  const margenSuperior =
+    indiceEnFlujo === 0
+      ? CITACION_MARGEN_SUPERIOR_PRIMERA
+      : CITACION_MARGEN_DESPUES_TROQUEL;
+  const margenBloque: [number, number, number, number] = [
+    0,
+    margenSuperior,
+    0,
+    0,
+  ];
+
+  const capaContenido: Content[] = [...contenido];
+  if (hayCitacionDespues) {
+    capaContenido.push(lineaTroquelAlPie());
   }
-  return groups;
+
+  const esPrimeraEnFlujo = indiceEnFlujo === 0;
+  const logoTop = esPrimeraEnFlujo
+    ? WATERMARK_LOGO_TOP
+    : WATERMARK_LOGO_TOP_SIGUIENTE;
+  const solapeTexto = esPrimeraEnFlujo
+    ? TEXTO_SOLAPE_SOBRE_LOGO
+    : TEXTO_SOLAPE_SOBRE_LOGO_SIGUIENTE;
+
+  if (!watermarkDataUri?.startsWith("data:")) {
+    return {
+      stack: capaContenido,
+      unbreakable: true,
+      margin: margenBloque,
+    };
+  }
+
+  return {
+    stack: [
+      {
+        image: watermarkDataUri,
+        width: WATERMARK_LOGO_SIZE,
+        height: WATERMARK_LOGO_SIZE,
+        opacity: WATERMARK_OPACITY,
+        alignment: "center",
+        margin: [0, logoTop, 0, 0],
+      },
+      {
+        stack: capaContenido,
+        margin: [0, -solapeTexto, 0, 0],
+      },
+    ],
+    unbreakable: true,
+    margin: margenBloque,
+  };
 }
 
-function buildPaginaFisica(
+function buildFlujoCitaciones(
   contexts: PlantillaRenderContext[],
-  citacionesPorPagina: number,
-): Content {
-  const slotHeight = PAGE_BODY_HEIGHT / citacionesPorPagina;
-  const bloques: Content[] = [];
-
+  watermarkDataUri?: string,
+): Content[] {
+  const content: Content[] = [];
   contexts.forEach((context, index) => {
-    if (index > 0) bloques.push(separadorTroquel());
-    bloques.push({
-      stack: buildCitacionAulaAbiertaBlock(context),
-      margin: [0, 0, 0, Math.max(0, slotHeight - 220 - (index > 0 ? 26 : 0))],
-    });
+    content.push(
+      buildCitacionConMarcaDeAgua(
+        context,
+        watermarkDataUri,
+        index,
+        index < contexts.length - 1,
+      ),
+    );
   });
-
-  return { stack: bloques, unbreakable: true };
+  return content;
 }
 
 export function buildGeneracionPdfDefinition(
   pageContexts: PlantillaRenderContext[],
   watermarkDataUri?: string,
-  citacionesPorPagina = DEFAULT_CITACIONES_POR_PAGINA,
 ): TDocumentDefinitions {
-  const porPagina = Math.max(1, Math.min(20, Math.floor(citacionesPorPagina)));
-  const grupos = chunkContexts(pageContexts, porPagina);
-  const content: Content[] = grupos.map((grupo, index) => {
-    const pagina = buildPaginaFisica(grupo, porPagina);
-    if (index < grupos.length - 1) {
-      return {
-        stack: [pagina, { text: "", pageBreak: "after" }],
-        unbreakable: true,
-      };
-    }
-    return pagina;
-  });
-
   return {
     pageSize: "A4",
     pageMargins: MARGIN,
-    defaultStyle: { font: "Roboto", fontSize: 11 },
+    defaultStyle: { font: "Roboto", fontSize: 8 },
     styles: STYLES,
-    background: watermarkDataUri
-      ? (currentPage, pageSize) =>
-          watermarkBackground(watermarkDataUri, pageSize)
-      : undefined,
-    content,
+    content: buildFlujoCitaciones(pageContexts, watermarkDataUri),
   };
 }

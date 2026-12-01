@@ -176,8 +176,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                   header: "Página",
                   render: (row) => (
                     <>
-                      {row.tamanoPagina} · {row.orientacion} ·{" "}
-                      {row.citacionesPorPagina}/pág.
+                      {row.tamanoPagina} · {row.orientacion} · PDF automático
                     </>
                   ),
                 },
