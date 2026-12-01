@@ -1,5 +1,5 @@
-/** Logo institucional servido desde `public/logo-citacion.jpg`. */
-export const CITACIONES_LOGO_SRC = "/logo-citacion.jpg" as const;
+/** Logo institucional con fondo transparente servido desde `public/logo-citacion.png`. */
+export const CITACIONES_LOGO_SRC = "/logo-citacion.png" as const;
 
 export const CITACIONES_LOGO_ALT = "Citaciones" as const;
 
