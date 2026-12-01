@@ -51,17 +51,25 @@ describe("citacion-pdfmake", () => {
     expect(serialized).toContain('"text":"COMPORTAMIENTO"');
     expect(serialized).toContain('"text":"OTROS"');
     expect(serialized).toContain("Estudiante:");
+    expect(serialized).not.toContain("Curso:");
+    expect(serialized).toContain('"text":{"text":"1° A","bold":true}');
     expect(serialized).toContain("jornada de aula abierta");
     expect(serialized).toContain("para conversar sobre:");
     expect(serialized).toContain("JUAN PÉREZ");
     expect(serialized).toContain("El Alto, 20 de noviembre de 2026");
   });
 
-  it("encadena citaciones en un flujo continuo sin saltos forzados", () => {
-    const def = buildGeneracionPdfDefinition([fila("A"), fila("B")]);
-    const serialized = JSON.stringify(def.content);
-    expect(serialized).not.toContain("pageBreak");
-    expect(serialized).toContain("dash");
+  it("deja que las citaciones ocupen el espacio disponible sin cantidad fija por hoja", () => {
+    const def = buildGeneracionPdfDefinition(
+      Array.from({ length: 12 }, (_, i) => fila(`Alumno ${i + 1}`)),
+      "data:image/jpeg;base64,abc",
+    );
+    const blocks = def.content as unknown as Record<string, unknown>[];
+    expect(def.pageMargins).toEqual([36, 0, 36, 22]);
+    expect(blocks).toHaveLength(12);
+    expect(blocks.every((block) => block.pageBreak === undefined)).toBe(true);
+    expect(blocks.every((block) => block.unbreakable === true)).toBe(true);
+    expect(JSON.stringify(def.content)).toContain("dash");
   });
 
   it("no parte una citación: cada bloque es indivisible", () => {

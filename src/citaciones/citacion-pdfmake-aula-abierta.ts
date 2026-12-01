@@ -5,24 +5,26 @@ import { plantillaPdfATrozoTexto } from "./plantilla-pdf-texto";
 import type { PlantillaRenderContext } from "./plantilla-render";
 
 const WATERMARK_OPACITY = 0.1;
-/** Márgenes mínimos para aprovechar la hoja. */
-const MARGIN: [number, number, number, number] = [36, 12, 36, 22];
+const BODY_FONT_SIZE = 11;
+const STUDENT_FONT_SIZE = 9;
+/** Márgenes mínimos para aprovechar la hoja; el superior reducido acerca la primera citación al borde. */
+const MARGIN: [number, number, number, number] = [36, 0, 36, 22];
 /** Logo pequeño: más citaciones por hoja. */
 const WATERMARK_LOGO_SIZE = 62;
 /** 1.ª citación: posición de la marca de agua. */
-const WATERMARK_LOGO_TOP = 50;
-const TEXTO_SOLAPE_SOBRE_LOGO = 52;
+const WATERMARK_LOGO_TOP = 68;
+const TEXTO_SOLAPE_SOBRE_LOGO = 62;
 /** Citaciones tras el troquel: menos hueco arriba del título. */
-const WATERMARK_LOGO_TOP_SIGUIENTE = 18;
-const TEXTO_SOLAPE_SOBRE_LOGO_SIGUIENTE = 44;
+const WATERMARK_LOGO_TOP_SIGUIENTE = 42;
+const TEXTO_SOLAPE_SOBRE_LOGO_SIGUIENTE = 54;
 /** Solo la 1.ª citación del flujo (evita solapar bloques). */
-const CITACION_MARGEN_SUPERIOR_PRIMERA = -10;
+const CITACION_MARGEN_SUPERIOR_PRIMERA = -38;
 /** Espacio bajo el cierre y encima de la línea de corte. */
 const TROQUEL_MARGEN_SUP = 5;
 /** Bajo la línea: casi nada; el acercamiento lo hace la citación siguiente. */
 const TROQUEL_MARGEN_INF = 0;
 /** Tira arriba la citación que sigue al troquel (sin mover la línea). */
-const CITACION_MARGEN_DESPUES_TROQUEL = -22;
+const CITACION_MARGEN_DESPUES_TROQUEL = -38;
 
 const MESES_ES = [
   "enero",
@@ -204,7 +206,7 @@ function lineaTema(item: { etiqueta: string; marcado: boolean }): Content {
   return {
     columns: [
       { width: 7, stack: [casillaTema(item.marcado)] },
-      { text: item.etiqueta, fontSize: 8, bold: true, width: "auto" },
+      { text: item.etiqueta, fontSize: BODY_FONT_SIZE, bold: true, width: "auto" },
     ],
     columnGap: 2,
   };
@@ -258,12 +260,12 @@ const STYLES: StyleDictionary = {
     characterSpacing: 0.3,
   },
   body: {
-    fontSize: 8,
+    fontSize: BODY_FONT_SIZE,
     lineHeight: 1.12,
     margin: [0, 0, 0, 2],
   },
   estudiante: {
-    fontSize: 8,
+    fontSize: STUDENT_FONT_SIZE,
     margin: [0, 0, 0, 2],
   },
   pieFecha: {
@@ -295,7 +297,6 @@ export function buildCitacionAulaAbiertaBlock(
     str(context, "texto_cierre") || "ATTE. DIRECCIÓN Y MAESTRA DE ÁREA";
 
   const etiquetaNombre = str(context, "etiqueta_nombre") || "Estudiante:";
-  const etiquetaCurso = str(context, "etiqueta_curso") || "Curso:";
 
   const bloque: Content[] = [
     { text: tituloArea(context), style: "title" },
@@ -312,11 +313,7 @@ export function buildCitacionAulaAbiertaBlock(
         },
         {
           width: "auto",
-          text: [
-            etiquetaCurso.endsWith(":") ? etiquetaCurso : `${etiquetaCurso}:`,
-            " ",
-            { text: str(context, "referencia").toUpperCase(), bold: true },
-          ],
+          text: { text: str(context, "referencia").toUpperCase(), bold: true },
           alignment: "right",
           style: "estudiante",
         },
@@ -445,7 +442,7 @@ export function buildGeneracionPdfDefinition(
   return {
     pageSize: "A4",
     pageMargins: MARGIN,
-    defaultStyle: { font: "Roboto", fontSize: 8 },
+    defaultStyle: { font: "Roboto", fontSize: BODY_FONT_SIZE },
     styles: STYLES,
     content: buildFlujoCitaciones(pageContexts, watermarkDataUri),
   };
