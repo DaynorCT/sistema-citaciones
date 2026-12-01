@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { pdfCamposDesdePlantilla } from "@/citaciones/plantilla-pdf-meta";
 
 import { DataTable } from "@/components/data-table";
+import { ExcelIcon } from "@/components/icons";
 import { GeneracionPdfPreviewDialog } from "@/components/generacion-pdf-preview-dialog";
 import { ErrorState, InlineNotice, LoadingState } from "@/components/states";
 import { useAdminAction } from "@/components/use-admin-action";
@@ -133,13 +134,9 @@ export function NuevaCitacionView() {
 
   return (
     <>
-      <div className="page-head">
+      <div className="page-head page-head--nueva-citacion">
         <div>
-          <h1>Nueva citación</h1>
-          <p className="page-lead">
-            Elija plantilla, fechas, temas e importe estudiantes desde Excel
-            (columnas: nombre, referencia o curso; materia opcional).
-          </p>
+          <h1>Citación</h1>
         </div>
       </div>
 
@@ -151,46 +148,33 @@ export function NuevaCitacionView() {
       ) : null}
 
       <form className="card form-stack" onSubmit={generar}>
-        <label className="field">
-          <span className="field-label">Nombre de la generación</span>
-          <input
-            type="text"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            placeholder="Ej. Aula abierta noviembre"
-          />
-        </label>
+        <div className="citacion-form-grid">
+          <label className="field">
+            <span className="field-label">Nombre de la generación</span>
+            <input
+              type="text"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              placeholder="Ej. Aula abierta noviembre"
+            />
+          </label>
 
-        <label className="field">
-          <span className="field-label">Plantilla</span>
-          <select
-            required
-            value={plantillaId}
-            onChange={(e) => setPlantillaId(e.target.value)}
-          >
-            <option value="">Seleccionar…</option>
-            {plantillas.map((p: Plantilla) => (
-              <option key={p.id} value={p.id}>
-                {p.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
+          <label className="field">
+            <span className="field-label">Plantilla</span>
+            <select
+              required
+              value={plantillaId}
+              onChange={(e) => setPlantillaId(e.target.value)}
+            >
+              <option value="">Seleccionar…</option>
+              {plantillas.map((p: Plantilla) => (
+                <option key={p.id} value={p.id}>
+                  {p.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        {plantillaSeleccionada ? (
-          <p className="cell-muted">
-            Versión {plantillaSeleccionada.versionActual} ·{" "}
-            {plantillaSeleccionada.tamanoPagina}{" "}
-            {plantillaSeleccionada.orientacion}
-          </p>
-        ) : plantillas.length === 0 ? (
-          <p className="cell-muted">
-            No hay plantillas activas. Ejecute la app en desarrollo para el seed
-            o active una plantilla en el menú Plantillas.
-          </p>
-        ) : null}
-
-        <div className="form-grid">
           <label className="field">
             <span className="field-label">Fecha de emisión</span>
             <input
@@ -228,39 +212,54 @@ export function NuevaCitacionView() {
           </label>
         </div>
 
-        <fieldset className="field">
-          <legend className="field-label">Temas a tratar (× en PDF si marca)</legend>
+        {plantillaSeleccionada ? (
           <p className="cell-muted">
-            Los nombres salen de la plantilla elegida; solo se imprimen los marcados.
+            Versión {plantillaSeleccionada.versionActual} ·{" "}
+            {plantillaSeleccionada.tamanoPagina}{" "}
+            {plantillaSeleccionada.orientacion}
           </p>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={temaRendimiento}
-              onChange={(e) => setTemaRendimiento(e.target.checked)}
-            />
-            {etiquetasTemas.rendimiento}
-          </label>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={temaComportamiento}
-              onChange={(e) => setTemaComportamiento(e.target.checked)}
+        ) : plantillas.length === 0 ? (
+          <p className="cell-muted">
+            No hay plantillas activas. Ejecute la app en desarrollo para el seed
+            o active una plantilla en el menú Plantillas.
+          </p>
+        ) : null}
+
+        <fieldset className="field citacion-topics">
+          <legend className="field-label">Temas a tratar</legend>
+          <p className="cell-muted citacion-topics__hint">
+            Los temas se imprimen en el PDF solo si los marcás.
+          </p>
+          <div className="citacion-topics__options">
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={temaRendimiento}
+                onChange={(e) => setTemaRendimiento(e.target.checked)}
+              />
+              {etiquetasTemas.rendimiento}
+            </label>
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={temaComportamiento}
+                onChange={(e) => setTemaComportamiento(e.target.checked)}
             />
             {etiquetasTemas.comportamiento}
-          </label>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={temaOtros}
-              onChange={(e) => setTemaOtros(e.target.checked)}
+            </label>
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={temaOtros}
+                onChange={(e) => setTemaOtros(e.target.checked)}
             />
             {etiquetasTemas.otros}
-          </label>
+            </label>
+          </div>
           {temaOtros ? (
             <input
               type="text"
-              className="mt-8"
+              className="citacion-topics__other"
               placeholder="Detalle del tema «Otros»"
               value={textoOtros}
               onChange={(e) => setTextoOtros(e.target.value)}
@@ -268,15 +267,27 @@ export function NuevaCitacionView() {
           ) : null}
         </fieldset>
 
-        <label className="field">
-          <span className="field-label">Excel de estudiantes</span>
-          <input
-            type="file"
-            accept=".xlsx,.xls"
-            disabled={action.pending}
-            onChange={(e) => onExcelChange(e.target.files?.[0] ?? null)}
-          />
-        </label>
+        <section className="citacion-excel" aria-labelledby="citacion-excel-title">
+          <div className="citacion-excel__copy">
+            <span className="citacion-excel__icon" aria-hidden="true">
+              <ExcelIcon />
+            </span>
+            <div>
+              <h2 id="citacion-excel-title">Importar estudiantes</h2>
+              <p>Elegí un archivo Excel para cargar la lista de estudiantes.</p>
+            </div>
+          </div>
+          <label className="btn btn--secondary citacion-excel__button">
+            Examinar archivo
+            <input
+              className="citacion-excel__input"
+              type="file"
+              accept=".xlsx,.xls"
+              disabled={action.pending}
+              onChange={(e) => onExcelChange(e.target.files?.[0] ?? null)}
+            />
+          </label>
+        </section>
 
         {advertencias.length > 0 ? (
           <p className="cell-muted" role="status">
@@ -312,7 +323,7 @@ export function NuevaCitacionView() {
           </section>
         ) : null}
 
-        <div className="form-actions">
+        <div className="form-actions citacion-form-actions">
           <button
             type="submit"
             className="btn btn--primary"

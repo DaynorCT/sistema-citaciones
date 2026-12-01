@@ -8,7 +8,7 @@ import { NuevaCitacionView } from "./nueva-citacion-view";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Nueva citación",
+  title: "Citación",
 };
 
 export default function NuevaCitacionPage() {

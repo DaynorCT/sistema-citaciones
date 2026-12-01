@@ -61,7 +61,7 @@ export function CitacionesDashboardView() {
         <div className="card">
           <p className="kpi-label">Acceso rápido</p>
           <Link className="btn btn--primary btn--sm" href="/admin/nueva-citacion">
-            Nueva citación
+            Citación
           </Link>
         </div>
       </section>
@@ -91,7 +91,7 @@ export function CitacionesDashboardView() {
             <span className="card-head-title__icon" aria-hidden>
               <CodeIcon />
             </span>
-            Nueva citación
+            Citación
           </span>
         </Link>
         <Link className="card card--link" href="/admin/plantillas">

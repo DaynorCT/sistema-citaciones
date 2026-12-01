@@ -136,38 +136,91 @@ function etiquetaTemaPdf(context: PlantillaRenderContext, key: string, defecto: 
   return raw.toUpperCase();
 }
 
-function temasMarcados(context: PlantillaRenderContext): string[] {
-  const simbolo = str(context, "simbolo_tema") || "×";
-  const items: string[] = [];
-  if (hasFlag(context, "tema_rendimiento")) {
-    items.push(
-      `${simbolo} ${etiquetaTemaPdf(context, "etiqueta_tema_rendimiento", "RENDIMIENTO")}`,
-    );
-  }
-  if (hasFlag(context, "tema_comportamiento")) {
-    items.push(
-      `${simbolo} ${etiquetaTemaPdf(context, "etiqueta_tema_comportamiento", "COMPORTAMIENTO")}`,
-    );
-  }
-  if (hasFlag(context, "tema_otros")) {
-    const base = etiquetaTemaPdf(context, "etiqueta_tema_otros", "OTROS");
-    const extra = str(context, "texto_otros");
-    items.push(extra ? `${simbolo} ${base} (${extra.toUpperCase()})` : `${simbolo} ${base}`);
-  }
-  return items;
+function temas(context: PlantillaRenderContext): {
+  items: { etiqueta: string; marcado: boolean }[];
+  tieneMarcados: boolean;
+} {
+  const marcados = [
+    hasFlag(context, "tema_rendimiento"),
+    hasFlag(context, "tema_comportamiento"),
+    hasFlag(context, "tema_otros"),
+  ];
+  const otros = etiquetaTemaPdf(context, "etiqueta_tema_otros", "OTROS");
+  const detalleOtros = str(context, "texto_otros");
+  return {
+    items: [
+      { etiqueta: etiquetaTemaPdf(context, "etiqueta_tema_rendimiento", "RENDIMIENTO"), marcado: marcados[0] },
+      { etiqueta: etiquetaTemaPdf(context, "etiqueta_tema_comportamiento", "COMPORTAMIENTO"), marcado: marcados[1] },
+      {
+        etiqueta: detalleOtros ? `${otros} (${detalleOtros.toUpperCase()})` : otros,
+        marcado: marcados[2],
+      },
+    ],
+    tieneMarcados: marcados.some(Boolean),
+  };
+}
+
+function casillaTema(marcado: boolean): Content {
+  const size = 7;
+  return {
+    canvas: [
+      {
+        type: "rect",
+        x: 0.5,
+        y: 0.5,
+        w: size - 1,
+        h: size - 1,
+        lineWidth: 0.7,
+        lineColor: "#111827",
+      },
+      ...(marcado
+        ? [
+            {
+              type: "line" as const,
+              x1: 1.5,
+              y1: 1.5,
+              x2: size - 1.5,
+              y2: size - 1.5,
+              lineWidth: 1,
+              lineColor: "#111827",
+            },
+            {
+              type: "line" as const,
+              x1: size - 1.5,
+              y1: 1.5,
+              x2: 1.5,
+              y2: size - 1.5,
+              lineWidth: 1,
+              lineColor: "#111827",
+            },
+          ]
+        : []),
+    ],
+    margin: [0, 0, 3, 0],
+  };
+}
+
+function lineaTema(item: { etiqueta: string; marcado: boolean }): Content {
+  return {
+    columns: [
+      { width: 7, stack: [casillaTema(item.marcado)] },
+      { text: item.etiqueta, fontSize: 8, bold: true, width: "auto" },
+    ],
+    columnGap: 2,
+  };
 }
 
 function textoInvitacion(context: PlantillaRenderContext): Content {
   const institucion = str(context, "institucion_nombre") || "U.E.";
   const fecha = formatearFechaReunionCitacion(str(context, "fecha_reunion"));
   const hora = formatearHoraReunionBolivia(str(context, "hora_reunion"));
-  const marcados = temasMarcados(context);
+  const { tieneMarcados } = temas(context);
   const plantilla =
     str(context, "texto_invitacion") || TEXTO_INVITACION_AULA_ABIERTA;
   const finSin = str(context, "texto_fin_sin_temas") || ".";
   const finCon =
     str(context, "texto_fin_con_temas") || ", para conversar sobre:";
-  const fin = marcados.length > 0 ? finCon : finSin;
+  const fin = tieneMarcados ? finCon : finSin;
 
   const cuerpo = plantillaPdfATrozoTexto(plantilla, {
     institucion,
@@ -181,21 +234,13 @@ function textoInvitacion(context: PlantillaRenderContext): Content {
   };
 }
 
-function lineaTemas(context: PlantillaRenderContext): Content | null {
-  const temas = temasMarcados(context);
-  if (temas.length === 0) return null;
-
+function lineaTemas(context: PlantillaRenderContext): Content {
   return {
     columns: [
       { width: "*", text: "" },
       {
         width: "auto",
-        columns: temas.map((etiqueta) => ({
-          text: etiqueta,
-          fontSize: 8,
-          bold: true,
-          width: "auto",
-        })),
+        columns: temas(context).items.map(lineaTema),
         columnGap: 10,
       },
       { width: "*", text: "" },
@@ -280,8 +325,7 @@ export function buildCitacionAulaAbiertaBlock(
     textoInvitacion(context),
   ];
 
-  const temas = lineaTemas(context);
-  if (temas) bloque.push(temas);
+  bloque.push(lineaTemas(context));
 
   bloque.push(
     { text: lineaPie, style: "pieFecha" },

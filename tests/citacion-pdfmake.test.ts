@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { renderGeneracionPdfBuffer } from "@/citaciones/citacion-pdfmake";
 import {
   buildCitacionAulaAbiertaBlock,
   buildGeneracionPdfDefinition,
@@ -44,8 +45,11 @@ describe("citacion-pdfmake", () => {
     });
     const serialized = JSON.stringify(content);
     expect(serialized).toContain("RENDIMIENTO");
-    expect(serialized).toContain("× RENDIMIENTO");
-    expect(serialized).not.toContain("COMPORTAMIENTO");
+    expect(serialized).toContain('"type":"rect"');
+    expect(serialized).toContain('"type":"line"');
+    expect(serialized).toContain('"text":"RENDIMIENTO"');
+    expect(serialized).toContain('"text":"COMPORTAMIENTO"');
+    expect(serialized).toContain('"text":"OTROS"');
     expect(serialized).toContain("Estudiante:");
     expect(serialized).toContain("jornada de aula abierta");
     expect(serialized).toContain("para conversar sobre:");
@@ -65,6 +69,19 @@ describe("citacion-pdfmake", () => {
     const unbreakables =
       JSON.stringify(def.content).split('"unbreakable":true').length - 1;
     expect(unbreakables).toBeGreaterThanOrEqual(2);
+  });
+
+  it("genera un PDF válido con marcas vectoriales de casilla", async () => {
+    const pdf = await renderGeneracionPdfBuffer([
+      {
+        ...fila("A"),
+        tema_rendimiento: "1",
+        tema_comportamiento: "",
+        tema_otros: "1",
+      },
+    ]);
+    expect(pdf.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+    expect(pdf.length).toBeGreaterThan(500);
   });
 
   it("incluye marca de agua por citación, no por página", () => {

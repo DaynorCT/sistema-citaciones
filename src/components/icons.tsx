@@ -15,6 +15,15 @@ const base = {
   "aria-hidden": true,
 };
 
+export function ExcelIcon() {
+  return (
+    <svg {...base}>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6M8 13l4 5m0-5-4 5m7-5v5m0-5 2 5m0-5-2 5" />
+    </svg>
+  );
+}
+
 export function GridIcon() {
   return (
     <svg {...base}>

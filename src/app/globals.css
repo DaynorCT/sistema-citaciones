@@ -645,6 +645,11 @@ a {
   color: var(--text-strong);
 }
 
+.page-head--nueva-citacion h1 {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
 .page-head p {
   font-size: 13px;
   color: var(--muted);
@@ -1693,6 +1698,131 @@ tbody tr:last-child td {
   gap: var(--space-lg);
 }
 
+.citacion-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+.citacion-excel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-top: var(--space-sm);
+  padding: var(--space-lg);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  background: var(--background);
+}
+
+.citacion-excel__copy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.citacion-excel__icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.citacion-excel__icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.citacion-excel h2 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.citacion-excel p {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.citacion-excel__button {
+  position: relative;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.citacion-excel__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.citacion-excel__button:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.citacion-form-actions {
+  margin-top: var(--space-sm);
+}
+
+.citacion-topics {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.citacion-topics legend {
+  margin-bottom: var(--space-xs);
+}
+
+.citacion-topics__hint {
+  margin-bottom: var(--space-md);
+}
+
+.citacion-topics__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.citacion-topics__options .check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.citacion-topics__options .check-row:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.citacion-topics__options input {
+  accent-color: var(--primary);
+}
+
+.citacion-topics__other {
+  margin-top: var(--space-sm);
+}
+
 /* ---------------- Login brand and fields ---------------- */
 
 .login-card .brand {
@@ -1770,6 +1900,15 @@ tbody tr:last-child td {
 }
 
 @media (max-width: 900px) {
+  .citacion-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .citacion-excel {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .shell {
     flex-direction: column;
   }
