@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { DataTable } from "@/components/data-table";
 import { Pagination } from "@/components/pagination";
@@ -18,6 +18,7 @@ import { DEFAULT_PAGE_LIMIT, describeError, formatDateTime } from "@/lib/admin-u
 
 import { PlantillaCreateDialog } from "./plantilla-create-dialog";
 import { PlantillaEditDialog } from "./plantilla-edit-dialog";
+import { PlantillaTextosDialog } from "./plantilla-textos-dialog";
 
 function etiquetaMotorPdf(motor: string) {
   if (motor === "aula_abierta") return "Aula abierta";
@@ -37,6 +38,8 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
 
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [textosPlantilla, setTextosPlantilla] = useState<Pick<Plantilla, "id" | "nombre"> | null>(null);
+  const closeTextos = useCallback(() => setTextosPlantilla(null), []);
   const action = useAdminAction();
 
   const { data, error, loading, reload } = useAdminQuery(
@@ -53,8 +56,6 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
     await action.run(async () => {
       const created = await api.createPlantilla({
         nombre: String(body.get("nombre") ?? "").trim(),
-        descripcion:
-          String(body.get("descripcion") ?? "").trim() || undefined,
         motorPdf: "aula_abierta",
         contenidoInicial: {
           pdf: {
@@ -84,7 +85,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
       setCreating(false);
       setEditingId(created.id);
       reload();
-      return "Plantilla creada. Revisá variables y datos en el editor.";
+      return "Plantilla creada. Podés revisar los textos en el editor.";
     });
   }
 
@@ -178,12 +179,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                   key: "nombre",
                   header: "Nombre",
                   render: (row) => (
-                    <>
-                      <p className="table-primary">{row.nombre}</p>
-                      {row.descripcion ? (
-                        <p className="table-muted">{row.descripcion}</p>
-                      ) : null}
-                    </>
+                    <p className="table-primary">{row.nombre}</p>
                   ),
                 },
                 {
@@ -196,37 +192,16 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                 },
                 {
                   key: "textosPlantilla",
-                  header: "Textos guardados en plantilla",
+                  header: "Textos",
                   render: (row) => (
-                    <ul className="plantilla-tabla-textos">
-                      <li>
-                        <strong>Título:</strong> {row.citacionTitulo}
-                        <span className="table-muted"> + materia (Excel)</span>
-                      </li>
-                      <li>
-                        <strong>{row.pdfEtiquetaNombre}</strong> nombre ·{" "}
-                        <strong>{row.pdfEtiquetaCurso}</strong> curso{" "}
-                        <span className="table-muted">(Excel)</span>
-                      </li>
-                      <li>
-                        <strong>Invitación:</strong>{" "}
-                        {row.pdfInvitacionResumen || "—"}
-                        <span className="table-muted">
-                          {" "}
-                          · U.E. (Config.) · fecha/hora (citación)
-                        </span>
-                      </li>
-                      <li>
-                        <strong>Temas (marca × en citación):</strong>{" "}
-                        {row.pdfSimboloTema}{" "}
-                        {row.pdfEtiquetaTemaRendimiento} /{" "}
-                        {row.pdfEtiquetaTemaComportamiento} /{" "}
-                        {row.pdfEtiquetaTemaOtros}
-                      </li>
-                      <li>
-                        <strong>Cierre:</strong> {row.pdfTextoCierre}
-                      </li>
-                    </ul>
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      aria-haspopup="dialog"
+                      onClick={() => setTextosPlantilla(row)}
+                    >
+                      Ver textos
+                    </button>
                   ),
                 },
                 {
@@ -317,6 +292,16 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
         ) : null}
       </section>
 
+      {textosPlantilla ? (
+        <PlantillaTextosDialog
+          key={textosPlantilla.id}
+          plantillaId={textosPlantilla.id}
+          nombre={textosPlantilla.nombre}
+          load={api.getPlantilla}
+          onClose={closeTextos}
+        />
+      ) : null}
+
       <PlantillaCreateDialog
         open={creating}
         pending={action.pending}
@@ -324,14 +309,16 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
         onSubmit={createPlantilla}
       />
 
-      <PlantillaEditDialog
-        plantillaId={editingId}
-        open={editingId !== null}
-        canWrite={canWrite}
-        pending={action.pending}
-        onClose={() => setEditingId(null)}
-        onSubmit={savePlantilla}
-      />
+      <div className="plantilla-edit-dialog">
+        <PlantillaEditDialog
+          plantillaId={editingId}
+          open={editingId !== null}
+          canWrite={canWrite}
+          pending={action.pending}
+          onClose={() => setEditingId(null)}
+          onSubmit={savePlantilla}
+        />
+      </div>
     </>
   );
 }

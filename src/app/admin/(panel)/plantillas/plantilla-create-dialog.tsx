@@ -1,10 +1,7 @@
 "use client";
 
 import { FormDialog } from "@/components/form-dialog";
-import {
-  AULA_ABIERTA_VARIABLES,
-  PLANTILLA_AULA_ABIERTA_PDF,
-} from "@/citaciones/plantilla-aula-abierta-kit";
+import { PLANTILLA_AULA_ABIERTA_PDF } from "@/citaciones/plantilla-aula-abierta-kit";
 
 export function PlantillaCreateDialog({
   open,
@@ -29,7 +26,6 @@ export function PlantillaCreateDialog({
       open={open}
       size="wide"
       title="Nueva plantilla"
-      description="Elegí nombre y revisá los textos del PDF. Los datos del colegio, fechas y estudiantes se completan al generar (Configuración, Nueva citación, Excel)."
       onClose={tryClose}
       busy={pending}
     >
@@ -65,24 +61,9 @@ export function PlantillaCreateDialog({
             </option>
           </select>
         </div>
-        <div className="field">
-          <label htmlFor="plantilla-descripcion">Descripción (opcional)</label>
-          <textarea
-            id="plantilla-descripcion"
-            name="descripcion"
-            rows={2}
-            maxLength={2000}
-            disabled={pending}
-          />
-        </div>
 
         <fieldset className="fieldset">
           <legend>Textos del PDF (se guardan en la plantilla)</legend>
-          <p className="cell-muted">
-            Al crear se registran también las{" "}
-            <strong>{AULA_ABIERTA_VARIABLES.length}</strong> variables (nombre, curso,
-            materia, fechas, temas…). Los valores vienen al generar la citación.
-          </p>
           <div className="field">
             <label htmlFor="plantilla-nueva-titulo">Título base</label>
             <input

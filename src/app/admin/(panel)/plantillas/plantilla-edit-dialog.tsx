@@ -32,14 +32,12 @@ export function PlantillaEditDialog({
   ) => void | Promise<void>;
 }) {
   const api = useMemo(() => createCitacionesApiClient(), []);
-  const [showAvanzado, setShowAvanzado] = useState(false);
   const [item, setItem] = useState<PlantillaDetalle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!open) {
-      setShowAvanzado(false);
       setItem(null);
       setError(null);
       return;
@@ -100,9 +98,7 @@ export function PlantillaEditDialog({
       size="wide"
       title={item ? item.nombre : "Plantilla"}
       description={
-        canWrite
-          ? "Revisá y editá los datos. Al cambiar contenido se crea una nueva versión (el historial conserva la anterior)."
-          : "Solo lectura: datos y variables de la versión actual."
+        canWrite ? undefined : "Solo lectura: datos y textos de la versión actual."
       }
       onClose={tryClose}
       busy={pending}
@@ -130,9 +126,6 @@ export function PlantillaEditDialog({
             const fd = new FormData(form);
             const body: ActualizarPlantillaInput = {
               nombre: String(fd.get("nombre") ?? "").trim(),
-              descripcion:
-                String(fd.get("descripcion") ?? "").trim() || null,
-              estado: fd.get("estado") === "on" ? "ACTIVO" : "INACTIVO",
               tamanoPagina: String(fd.get("tamanoPagina") ?? "A4") as
                 | "A4"
                 | "carta",
@@ -169,27 +162,10 @@ export function PlantillaEditDialog({
                 },
               },
             };
-            if (showAvanzado) {
-              body.contenido = {
-                ...body.contenido,
-                html: String(fd.get("html") ?? ""),
-                css: String(fd.get("css") ?? ""),
-                proyectoGrapes: String(fd.get("proyectoGrapes") ?? "").trim(),
-              };
-            }
             void onSubmit(plantillaId, body);
           }}
           aria-busy={pending}
         >
-          <p className="cell-muted">
-            Versión actual: <strong>{item.version.numeroVersion}</strong>
-            {" · Formato PDF: "}
-            <strong>{pdfDefaults.motor ?? "aula_abierta"}</strong>
-            {item.tieneGeneraciones
-              ? " · Tiene generaciones en historial (las antiguas siguen ligadas a su versión)."
-              : null}
-          </p>
-
           <div className="field">
             <label htmlFor="plantilla-edit-nombre">Nombre</label>
             <input
@@ -202,29 +178,7 @@ export function PlantillaEditDialog({
             />
           </div>
 
-          <div className="field">
-            <label htmlFor="plantilla-edit-descripcion">Descripción</label>
-            <textarea
-              id="plantilla-edit-descripcion"
-              name="descripcion"
-              rows={2}
-              maxLength={2000}
-              defaultValue={item.descripcion ?? ""}
-              disabled={pending || !canWrite}
-            />
-          </div>
-
-          <label className="field field--checkbox">
-            <input
-              type="checkbox"
-              name="estado"
-              defaultChecked={item.estado === "ACTIVO"}
-              disabled={pending || !canWrite}
-            />
-            <span>Plantilla activa (aparece en nuevas citaciones)</span>
-          </label>
-
-          <div className="field-row">
+          <div className="dialog-form-grid">
             <div className="field">
               <label htmlFor="plantilla-edit-tamano">Tamaño</label>
               <select
@@ -253,61 +207,44 @@ export function PlantillaEditDialog({
 
           <fieldset className="fieldset">
             <legend>Textos del PDF (proyecto_grapes.pdf)</legend>
-            <div className="field">
-              <label htmlFor="plantilla-edit-titulo">Título base</label>
-              <input
-                id="plantilla-edit-titulo"
-                name="citacion_titulo"
-                maxLength={500}
-                defaultValue={
-                  pdfDefaults.citacion_titulo ?? "CITACIÓN AULA ABIERTA"
-                }
-                disabled={pending || !canWrite}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="plantilla-edit-cierre">Cierre / firma</label>
-              <input
-                id="plantilla-edit-cierre"
-                name="texto_cierre"
-                maxLength={500}
-                defaultValue={
-                  pdfDefaults.texto_cierre ??
-                  "ATTE. DIRECCIÓN Y MAESTRA DE ÁREA"
-                }
-                disabled={pending || !canWrite}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="plantilla-edit-etiq-nombre">
-                Etiqueta del nombre (texto claro para padres)
-              </label>
-              <input
-                id="plantilla-edit-etiq-nombre"
-                name="etiqueta_nombre"
-                maxLength={200}
-                defaultValue={pdfDefaults.etiqueta_nombre ?? "Estudiante:"}
-                disabled={pending || !canWrite}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="plantilla-edit-invitacion">
-                Párrafo de invitación (use {"{{institucion}}"}, {"{{fecha_reunion}}"}{" "}
-                y {"{{hora}}"}; negrita con **texto**)
-              </label>
-              <textarea
-                id="plantilla-edit-invitacion"
-                name="texto_invitacion"
-                rows={4}
-                maxLength={3000}
-                defaultValue={
-                  pdfDefaults.texto_invitacion ?? TEXTO_INVITACION_AULA_ABIERTA
-                }
-                disabled={pending || !canWrite}
-                spellCheck={false}
-              />
-            </div>
-            <div className="field-row">
+            <div className="dialog-form-grid">
+              <div className="field">
+                <label htmlFor="plantilla-edit-titulo">Título base</label>
+                <input
+                  id="plantilla-edit-titulo"
+                  name="citacion_titulo"
+                  maxLength={500}
+                  defaultValue={
+                    pdfDefaults.citacion_titulo ?? "CITACIÓN AULA ABIERTA"
+                  }
+                  disabled={pending || !canWrite}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="plantilla-edit-cierre">Cierre / firma</label>
+                <input
+                  id="plantilla-edit-cierre"
+                  name="texto_cierre"
+                  maxLength={500}
+                  defaultValue={
+                    pdfDefaults.texto_cierre ??
+                    "ATTE. DIRECCIÓN Y MAESTRA DE ÁREA"
+                  }
+                  disabled={pending || !canWrite}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="plantilla-edit-etiq-nombre">
+                  Etiqueta del nombre (texto claro para padres)
+                </label>
+                <input
+                  id="plantilla-edit-etiq-nombre"
+                  name="etiqueta_nombre"
+                  maxLength={200}
+                  defaultValue={pdfDefaults.etiqueta_nombre ?? "Estudiante:"}
+                  disabled={pending || !canWrite}
+                />
+              </div>
               <div className="field">
                 <label htmlFor="plantilla-edit-fin-con">
                   Si hay temas marcados, termina con
@@ -335,24 +272,41 @@ export function PlantillaEditDialog({
                   disabled={pending || !canWrite}
                 />
               </div>
+              <div className="field">
+                <label htmlFor="plantilla-edit-simbolo">
+                  Símbolo si se marca en citación
+                </label>
+                <input
+                  id="plantilla-edit-simbolo"
+                  name="simbolo_tema"
+                  maxLength={10}
+                  defaultValue={pdfDefaults.simbolo_tema ?? "×"}
+                  disabled={pending || !canWrite}
+                />
+              </div>
             </div>
             <div className="field">
-              <label htmlFor="plantilla-edit-simbolo">
-                Símbolo si se marca en citación
+              <label htmlFor="plantilla-edit-invitacion">
+                Párrafo de invitación (use {"{{institucion}}"}, {"{{fecha_reunion}}"}{" "}
+                y {"{{hora}}"}; negrita con **texto**)
               </label>
-              <input
-                id="plantilla-edit-simbolo"
-                name="simbolo_tema"
-                maxLength={10}
-                defaultValue={pdfDefaults.simbolo_tema ?? "×"}
+              <textarea
+                id="plantilla-edit-invitacion"
+                name="texto_invitacion"
+                rows={4}
+                maxLength={3000}
+                defaultValue={
+                  pdfDefaults.texto_invitacion ?? TEXTO_INVITACION_AULA_ABIERTA
+                }
                 disabled={pending || !canWrite}
+                spellCheck={false}
               />
             </div>
             <p className="cell-muted">
               En Nueva citación marcás cuáles aplican; en el PDF sale símbolo + texto
               de cada tema.
             </p>
-            <div className="field-row">
+            <div className="dialog-form-grid">
               <div className="field">
                 <label htmlFor="plantilla-edit-tema-r">Tema 1 (checkbox)</label>
                 <input
@@ -387,97 +341,18 @@ export function PlantillaEditDialog({
                   disabled={pending || !canWrite}
                 />
               </div>
-            </div>
-            <div className="field">
-              <label htmlFor="plantilla-edit-etiq-curso">Etiqueta del curso</label>
-              <input
-                id="plantilla-edit-etiq-curso"
-                name="etiqueta_curso"
-                maxLength={200}
-                defaultValue={pdfDefaults.etiqueta_curso ?? "Curso:"}
-                disabled={pending || !canWrite}
-              />
-            </div>
-          </fieldset>
-
-          <fieldset className="fieldset">
-            <legend>Variables de la plantilla (versión {item.version.numeroVersion})</legend>
-            <div className="table-scroll">
-              <table className="data-table data-table--compact">
-                <thead>
-                  <tr>
-                    <th scope="col">Campo</th>
-                    <th scope="col">Etiqueta</th>
-                    <th scope="col">Alcance</th>
-                    <th scope="col">Tipo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {item.version.variables.map((v) => (
-                    <tr key={v.id}>
-                      <td>
-                        <code>{v.nombreInterno}</code>
-                      </td>
-                      <td>{v.etiqueta}</td>
-                      <td>{v.alcance}</td>
-                      <td>{v.tipo}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="field">
+                <label htmlFor="plantilla-edit-etiq-curso">Etiqueta del curso</label>
+                <input
+                  id="plantilla-edit-etiq-curso"
+                  name="etiqueta_curso"
+                  maxLength={200}
+                  defaultValue={pdfDefaults.etiqueta_curso ?? "Curso:"}
+                  disabled={pending || !canWrite}
+                />
+              </div>
             </div>
           </fieldset>
-
-          <p className="cell-muted">
-            El diseño (márgenes, troquel, logo) sigue el formato elegido al crear
-            la plantilla; los textos de arriba se guardan aquí y se aplican al PDF.
-          </p>
-
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            onClick={() => setShowAvanzado((v) => !v)}
-          >
-            {showAvanzado ? "Ocultar HTML / CSS" : "Mostrar HTML / CSS / JSON"}
-          </button>
-
-          {showAvanzado ? (
-            <>
-              <div className="field">
-                <label htmlFor="plantilla-edit-html">HTML (referencia / futuro GrapesJS)</label>
-                <textarea
-                  id="plantilla-edit-html"
-                  name="html"
-                  rows={8}
-                  defaultValue={item.version.html}
-                  disabled={pending || !canWrite}
-                  spellCheck={false}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="plantilla-edit-css">CSS</label>
-                <textarea
-                  id="plantilla-edit-css"
-                  name="css"
-                  rows={6}
-                  defaultValue={item.version.css}
-                  disabled={pending || !canWrite}
-                  spellCheck={false}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="plantilla-edit-proyecto">proyecto_grapes (JSON)</label>
-                <textarea
-                  id="plantilla-edit-proyecto"
-                  name="proyectoGrapes"
-                  rows={4}
-                  defaultValue={item.version.proyectoGrapes}
-                  disabled={pending || !canWrite}
-                  spellCheck={false}
-                />
-              </div>
-            </>
-          ) : null}
 
           <div className="dialog-actions">
             <button

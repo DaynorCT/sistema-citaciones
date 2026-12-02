@@ -1359,6 +1359,10 @@ tbody tr:last-child td {
   width: min(640px, 100%);
 }
 
+.plantilla-edit-dialog .dialog--wide {
+  width: min(760px, 100%);
+}
+
 .dialog--panel {
   width: min(920px, calc(100vw - 2 * var(--space-lg)));
   max-height: min(90vh, 880px);
@@ -2063,18 +2067,9 @@ tbody tr:last-child td {
   }
 }
 
-/* Plantillas list — resumen de textos en tabla */
-
-.plantilla-tabla-textos {
-  margin: 0;
-  padding-left: 1.1em;
-  font-size: 0.82rem;
-  line-height: 1.35;
-  max-width: 28rem;
-}
-
-.plantilla-tabla-textos li + li {
-  margin-top: 0.35em;
+.plantilla-textos .dialog-detail-value {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* PDF preview dialog */
