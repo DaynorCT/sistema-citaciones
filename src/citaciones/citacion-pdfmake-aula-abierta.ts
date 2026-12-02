@@ -162,8 +162,10 @@ function temas(context: PlantillaRenderContext): {
   };
 }
 
+const CHECKBOX_SIZE = 10;
+
 function casillaTema(marcado: boolean): Content {
-  const size = 7;
+  const size = CHECKBOX_SIZE;
   return {
     canvas: [
       {
@@ -172,27 +174,27 @@ function casillaTema(marcado: boolean): Content {
         y: 0.5,
         w: size - 1,
         h: size - 1,
-        lineWidth: 0.7,
+        lineWidth: 1,
         lineColor: "#111827",
       },
       ...(marcado
         ? [
             {
               type: "line" as const,
-              x1: 1.5,
-              y1: 1.5,
-              x2: size - 1.5,
-              y2: size - 1.5,
-              lineWidth: 1,
+              x1: 2,
+              y1: 2,
+              x2: size - 2,
+              y2: size - 2,
+              lineWidth: 1.4,
               lineColor: "#111827",
             },
             {
               type: "line" as const,
-              x1: size - 1.5,
-              y1: 1.5,
-              x2: 1.5,
-              y2: size - 1.5,
-              lineWidth: 1,
+              x1: size - 2,
+              y1: 2,
+              x2: 2,
+              y2: size - 2,
+              lineWidth: 1.4,
               lineColor: "#111827",
             },
           ]
@@ -205,10 +207,14 @@ function casillaTema(marcado: boolean): Content {
 function lineaTema(item: { etiqueta: string; marcado: boolean }): Content {
   return {
     columns: [
-      { width: 7, stack: [casillaTema(item.marcado)] },
+      {
+        width: CHECKBOX_SIZE,
+        stack: [casillaTema(item.marcado)],
+        margin: [0, (BODY_FONT_SIZE - CHECKBOX_SIZE) / 2, 0, 0],
+      },
       { text: item.etiqueta, fontSize: BODY_FONT_SIZE, bold: true, width: "auto" },
     ],
-    columnGap: 2,
+    columnGap: 4,
   };
 }
 
@@ -243,7 +249,7 @@ function lineaTemas(context: PlantillaRenderContext): Content {
       {
         width: "auto",
         columns: temas(context).items.map(lineaTema),
-        columnGap: 10,
+        columnGap: 12,
       },
       { width: "*", text: "" },
     ],
