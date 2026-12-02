@@ -42,7 +42,7 @@ export async function handlePatchConfiguracion(
       });
     }
 
-    const items = await service.upsertMany(parsed.data);
+    const items = await service.upsertMany(parsed.data, auth.usuario.id);
     return jsonResponse({ items });
   });
 }

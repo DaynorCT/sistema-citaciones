@@ -7,6 +7,12 @@ export interface GeneracionDto {
   plantillaVersionId: string;
   cantidadEstudiantes: number;
   creadoEn: string;
+  estado: "ACTIVO" | "INACTIVO";
+  usuarioCreacionId: string;
+  usuarioModificacionId: string | null;
+  actualizadoEn: string;
+  usuarioCreacionNombre: string;
+  usuarioModificacionNombre: string | null;
   plantilla: {
     nombre: string;
   };
@@ -22,6 +28,12 @@ export function serializeGeneracion(row: {
   plantillaVersionId: string;
   cantidadEstudiantes: number;
   creadoEn: Date;
+  estado: "ACTIVO" | "INACTIVO";
+  usuarioCreacionId: string;
+  usuarioModificacionId: string | null;
+  actualizadoEn: Date;
+  usuarioCreacion: { nombre: string };
+  usuarioModificacion: { nombre: string } | null;
   plantilla: { nombre: string };
   plantillaVersion: { numeroVersion: number };
 }): GeneracionDto {
@@ -32,6 +44,12 @@ export function serializeGeneracion(row: {
     plantillaVersionId: row.plantillaVersionId,
     cantidadEstudiantes: row.cantidadEstudiantes,
     creadoEn: row.creadoEn.toISOString(),
+    estado: row.estado,
+    usuarioCreacionId: row.usuarioCreacionId,
+    usuarioModificacionId: row.usuarioModificacionId,
+    actualizadoEn: row.actualizadoEn.toISOString(),
+    usuarioCreacionNombre: row.usuarioCreacion.nombre,
+    usuarioModificacionNombre: row.usuarioModificacion?.nombre ?? null,
     plantilla: { nombre: row.plantilla.nombre },
     plantillaVersion: { numeroVersion: row.plantillaVersion.numeroVersion },
   };
@@ -41,6 +59,8 @@ export function serializeGeneracionDetalle(
   row: Generacion & {
     plantilla: Plantilla;
     plantillaVersion: { numeroVersion: number };
+    usuarioCreacion: { nombre: string };
+    usuarioModificacion: { nombre: string } | null;
   },
 ) {
   return {

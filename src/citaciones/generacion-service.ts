@@ -1,4 +1,4 @@
-import type { Generacion } from "@prisma/client";
+import { EstadoRegistro, type Generacion } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 
@@ -20,12 +20,15 @@ const configuracion = new ConfiguracionService();
 export class GeneracionService {
   async list(options: { limit: number; offset: number }) {
     const rows = await prisma.generacion.findMany({
-      orderBy: { creadoEn: "desc" },
+      where: { estado: EstadoRegistro.ACTIVO },
+      orderBy: { creadoEn: "desc"},
       take: options.limit,
       skip: options.offset,
       include: {
         plantilla: { select: { nombre: true } },
         plantillaVersion: { select: { numeroVersion: true } },
+        usuarioCreacion: { select: { nombre: true } },
+        usuarioModificacion: { select: { nombre: true } },
       },
     });
     return rows;
@@ -37,7 +40,9 @@ export class GeneracionService {
       include: {
         plantilla: true,
         plantillaVersion: true,
-        destinatarios: { orderBy: { orden: "asc" } },
+        usuarioCreacion: { select: { nombre: true } },
+        usuarioModificacion: { select: { nombre: true } },
+        destinatarios: { where: { estado: EstadoRegistro.ACTIVO }, orderBy: { orden: "asc" } },
       },
     });
   }
@@ -47,7 +52,7 @@ export class GeneracionService {
     input: CrearGeneracionInput,
   ): Promise<Generacion> {
     const plantilla = await prisma.plantilla.findFirst({
-      where: { id: input.plantillaId, eliminadaEn: null, activa: true },
+      where: { id: input.plantillaId, estado: EstadoRegistro.ACTIVO },
     });
     if (!plantilla) {
       throw new Error("plantilla_no_disponible");
@@ -70,6 +75,7 @@ export class GeneracionService {
           plantillaId: plantilla.id,
           plantillaVersionId: version.id,
           usuarioId,
+          usuarioCreacionId: usuarioId,
           cantidadEstudiantes: input.destinatarios.length,
           datosGeneralesJson: JSON.stringify(input.datosGenerales),
         },
@@ -79,6 +85,7 @@ export class GeneracionService {
         data: input.destinatarios.map((dest, index) => ({
           generacionId: generacion.id,
           orden: index + 1,
+          usuarioCreacionId: usuarioId,
           datosJson: JSON.stringify(dest),
         })),
       });

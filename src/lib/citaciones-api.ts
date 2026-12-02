@@ -37,13 +37,17 @@ export interface Plantilla {
   id: string;
   nombre: string;
   descripcion: string | null;
-  activa: boolean;
+  estado: "ACTIVO" | "INACTIVO";
   citacionesPorPagina: number;
   tamanoPagina: string;
   orientacion: string;
   versionActual: number;
-  creadoEn: string;
-  actualizadoEn: string;
+  usuarioCreacionId: string;
+  usuarioCreacionNombre: string;
+  fechaCreacion: string;
+  usuarioModificacionId: string | null;
+  usuarioModificacionNombre: string | null;
+  fechaModificacion: string;
   tieneGeneraciones: boolean;
   motorPdf: string;
   citacionTitulo: string;
@@ -96,6 +100,10 @@ export interface Generacion {
   plantillaVersionId: string;
   cantidadEstudiantes: number;
   creadoEn: string;
+  estado: "ACTIVO" | "INACTIVO";
+  usuarioCreacionId: string;
+  usuarioModificacionId: string | null;
+  actualizadoEn: string;
   plantilla: { nombre: string };
   plantillaVersion: { numeroVersion: number };
 }
@@ -123,7 +131,7 @@ export interface CrearGeneracionInput {
 export interface ActualizarPlantillaInput {
   nombre?: string;
   descripcion?: string | null;
-  activa?: boolean;
+  estado?: "ACTIVO" | "INACTIVO";
   citacionesPorPagina?: number;
   tamanoPagina?: "A4" | "carta";
   orientacion?: "vertical" | "horizontal";
@@ -236,7 +244,7 @@ export function createCitacionesApiClient(
     listPlantillas: (params?: {
       limit?: number;
       offset?: number;
-      activa?: boolean;
+      estado?: "ACTIVO" | "INACTIVO";
     }) => request<ListResult<Plantilla>>("/plantillas", { query: params }),
 
     createPlantilla: (input: CrearPlantillaInput) =>

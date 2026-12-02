@@ -132,7 +132,7 @@ export function PlantillaEditDialog({
               nombre: String(fd.get("nombre") ?? "").trim(),
               descripcion:
                 String(fd.get("descripcion") ?? "").trim() || null,
-              activa: fd.get("activa") === "on",
+              estado: fd.get("estado") === "on" ? "ACTIVO" : "INACTIVO",
               tamanoPagina: String(fd.get("tamanoPagina") ?? "A4") as
                 | "A4"
                 | "carta",
@@ -217,8 +217,8 @@ export function PlantillaEditDialog({
           <label className="field field--checkbox">
             <input
               type="checkbox"
-              name="activa"
-              defaultChecked={item.activa}
+              name="estado"
+              defaultChecked={item.estado === "ACTIVO"}
               disabled={pending || !canWrite}
             />
             <span>Plantilla activa (aparece en nuevas citaciones)</span>

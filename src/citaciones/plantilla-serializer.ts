@@ -1,4 +1,4 @@
-import type { Plantilla, PlantillaVariable, PlantillaVersion } from "@prisma/client";
+import { EstadoRegistro, type Plantilla, type PlantillaVariable, type PlantillaVersion } from "@prisma/client";
 
 import { motorPdfDesdeProyecto } from "./plantilla-pdf-motores";
 import { pdfCamposDesdePlantilla } from "./plantilla-pdf-meta";
@@ -7,13 +7,17 @@ export interface PlantillaDto {
   id: string;
   nombre: string;
   descripcion: string | null;
-  activa: boolean;
+  estado: EstadoRegistro;
   citacionesPorPagina: number;
   tamanoPagina: string;
   orientacion: string;
   versionActual: number;
-  creadoEn: string;
-  actualizadoEn: string;
+  usuarioCreacionId: string;
+  usuarioCreacionNombre: string;
+  fechaCreacion: string;
+  usuarioModificacionId: string | null;
+  usuarioModificacionNombre: string | null;
+  fechaModificacion: string;
   tieneGeneraciones: boolean;
   motorPdf: string;
   citacionTitulo: string;
@@ -35,7 +39,10 @@ function resumirTexto(valor: string, max = 72): string {
 }
 
 export function serializePlantilla(
-  row: Plantilla,
+  row: Plantilla & {
+    usuarioCreacion: { nombre: string };
+    usuarioModificacion: { nombre: string } | null;
+  },
   tieneGeneraciones: boolean,
   versionActual?: Pick<PlantillaVersion, "proyectoGrapes"> & {
     _count?: { variables: number };
@@ -47,13 +54,17 @@ export function serializePlantilla(
     id: row.id,
     nombre: row.nombre,
     descripcion: row.descripcion,
-    activa: row.activa,
     citacionesPorPagina: row.citacionesPorPagina,
     tamanoPagina: row.tamanoPagina,
     orientacion: row.orientacion,
     versionActual: row.versionActual,
-    creadoEn: row.creadoEn.toISOString(),
-    actualizadoEn: row.actualizadoEn.toISOString(),
+    estado: row.estado,
+    usuarioCreacionId: row.usuarioCreacionId,
+    usuarioCreacionNombre: row.usuarioCreacion.nombre,
+    fechaCreacion: row.creadoEn.toISOString(),
+    usuarioModificacionId: row.usuarioModificacionId,
+    usuarioModificacionNombre: row.usuarioModificacion?.nombre ?? null,
+    fechaModificacion: row.actualizadoEn.toISOString(),
     tieneGeneraciones,
     motorPdf: motorPdfDesdeProyecto(proyectoGrapes),
     citacionTitulo: pdf.citacion_titulo ?? "—",
@@ -128,10 +139,17 @@ export function serializePlantillaDetalle(
   tieneGeneraciones: boolean,
 ): PlantillaDetalleDto {
   return {
-    ...serializePlantilla(plantilla, tieneGeneraciones, {
+    ...serializePlantilla(
+      plantilla as Plantilla & {
+        usuarioCreacion: { nombre: string };
+        usuarioModificacion: { nombre: string } | null;
+      },
+      tieneGeneraciones,
+      {
       proyectoGrapes: version.proyectoGrapes,
       _count: { variables: version.variables.length },
-    }),
+      },
+    ),
     version: serializePlantillaVersion(version),
   };
 }

@@ -5,6 +5,7 @@ import { PDF_MOTOR_AULA_ABIERTA } from "./plantilla-aula-abierta-kit";
 export const TAMANOS_PAGINA = ["A4", "carta"] as const;
 export const ORIENTACIONES = ["vertical", "horizontal"] as const;
 export const PDF_MOTORES = [PDF_MOTOR_AULA_ABIERTA] as const;
+export const ESTADOS_REGISTRO = ["ACTIVO", "INACTIVO"] as const;
 
 const contenidoPlantillaSchema = z.object({
   html: z.string().max(500_000).optional(),
@@ -41,7 +42,7 @@ export const actualizarPlantillaSchema = z
   .object({
     nombre: z.string().trim().min(1).max(200).optional(),
     descripcion: z.union([z.string().trim().max(2000), z.null()]).optional(),
-    activa: z.boolean().optional(),
+    estado: z.enum(ESTADOS_REGISTRO).optional(),
     citacionesPorPagina: z.number().int().min(1).max(20).optional(),
     tamanoPagina: z.enum(TAMANOS_PAGINA).optional(),
     orientacion: z.enum(ORIENTACIONES).optional(),

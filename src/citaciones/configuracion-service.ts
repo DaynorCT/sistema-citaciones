@@ -1,3 +1,5 @@
+import { EstadoRegistro } from "@prisma/client";
+
 import { prisma } from "@/lib/prisma";
 
 import { CITACIONES_LOGO_URL_DEFAULT } from "@/lib/citaciones-branding";
@@ -28,13 +30,20 @@ export class ConfiguracionService {
     return result;
   }
 
-  async upsertMany(values: Record<string, string>): Promise<Record<ConfigKey, string>> {
+  async upsertMany(
+    values: Record<string, string>,
+    usuarioId: string,
+  ): Promise<Record<ConfigKey, string>> {
     await prisma.$transaction(
       Object.entries(values).map(([clave, valor]) =>
         prisma.configuracion.upsert({
           where: { clave },
-          create: { clave, valor },
-          update: { valor },
+          create: { clave, valor, usuarioCreacionId: usuarioId },
+          update: {
+            valor,
+            estado: EstadoRegistro.ACTIVO,
+            usuarioModificacionId: usuarioId,
+          },
         }),
       ),
     );

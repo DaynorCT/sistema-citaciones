@@ -24,14 +24,10 @@ function etiquetaMotorPdf(motor: string) {
   return motor || "—";
 }
 
-function describeActiva(activa: boolean) {
-  return activa
-    ? { label: "ACTIVA", tone: "success" as const, hint: "Disponible para generar." }
-    : {
-        label: "INACTIVA",
-        tone: "neutral" as const,
-        hint: "No aparece en nuevas generaciones.",
-      };
+function describeEstado(estado: Plantilla["estado"]) {
+  return estado === "ACTIVO"
+    ? { label: "ACTIVO", tone: "success" as const, hint: "Disponible para generar." }
+    : { label: "INACTIVO", tone: "neutral" as const, hint: "No aparece en nuevas generaciones." };
 }
 
 export function PlantillasView({ canWrite }: { canWrite: boolean }) {
@@ -94,9 +90,11 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
 
   async function toggleActiva(row: Plantilla) {
     await action.run(async () => {
-      await api.updatePlantilla(row.id, { activa: !row.activa });
+      await api.updatePlantilla(row.id, {
+        estado: row.estado === "ACTIVO" ? "INACTIVO" : "ACTIVO",
+      });
       reload();
-      return row.activa ? "Plantilla desactivada." : "Plantilla activada.";
+      return row.estado === "ACTIVO" ? "Plantilla desactivada." : "Plantilla activada.";
     });
   }
 
@@ -114,18 +112,6 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
       await api.duplicatePlantilla(row.id);
       reload();
       return "Plantilla duplicada.";
-    });
-  }
-
-  async function remove(row: Plantilla) {
-    const extra = row.tieneGeneraciones
-      ? "Se ocultará del listado porque tiene generaciones en el historial."
-      : "Se eliminará definitivamente.";
-    if (!window.confirm(`¿Eliminar «${row.nombre}»? ${extra}`)) return;
-    await action.run(async () => {
-      await api.deletePlantilla(row.id);
-      reload();
-      return "Plantilla eliminada.";
     });
   }
 
@@ -204,7 +190,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                   key: "estado",
                   header: "Estado",
                   render: (row) => {
-                    const estado = describeActiva(row.activa);
+                    const estado = describeEstado(row.estado);
                     return <StatusPill status={estado} />;
                   },
                 },
@@ -258,8 +244,18 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                 },
                 {
                   key: "actualizado",
-                  header: "Actualización",
-                  render: (row) => formatDateTime(row.actualizadoEn),
+                  header: "Creación / actualización",
+                  render: (row) => (
+                    <div>
+                      <p className="table-primary">{formatDateTime(row.fechaCreacion)}</p>
+                      <p className="table-muted">
+                        Creó: {row.usuarioCreacionNombre}
+                        {row.usuarioModificacionNombre
+                          ? ` · Modificó: ${row.usuarioModificacionNombre}`
+                          : " · Sin modificaciones"}
+                      </p>
+                    </div>
+                  ),
                 },
                 {
                   key: "revisar",
@@ -288,7 +284,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                               onClick={() => toggleActiva(row)}
                               disabled={action.pending}
                             >
-                              {row.activa ? "Desactivar" : "Activar"}
+                              {row.estado === "ACTIVO" ? "Desactivar" : "Activar"}
                             </button>
                             <button
                               type="button"
@@ -297,14 +293,6 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                               disabled={action.pending}
                             >
                               Duplicar
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn--danger btn--sm"
-                              onClick={() => remove(row)}
-                              disabled={action.pending}
-                            >
-                              Eliminar
                             </button>
                           </div>
                         ),

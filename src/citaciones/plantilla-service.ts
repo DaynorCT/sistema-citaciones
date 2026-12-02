@@ -1,4 +1,4 @@
-import type { Plantilla } from "@prisma/client";
+import { EstadoRegistro, type Plantilla } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 
@@ -24,10 +24,9 @@ const PLANTILLA_VACIA = {
 };
 
 export class PlantillaService {
-  async list(options: { limit: number; offset: number; activa?: boolean }) {
+  async list(options: { limit: number; offset: number; estado?: EstadoRegistro }) {
     const where = {
-      eliminadaEn: null,
-      ...(options.activa !== undefined ? { activa: options.activa } : {}),
+      ...(options.estado !== undefined ? { estado: options.estado } : {}),
     };
 
     const rows = await prisma.plantilla.findMany({
@@ -36,6 +35,8 @@ export class PlantillaService {
       take: options.limit,
       skip: options.offset,
       include: {
+        usuarioCreacion: { select: { nombre: true } },
+        usuarioModificacion: { select: { nombre: true } },
         _count: { select: { generaciones: true } },
       },
     });
@@ -64,8 +65,10 @@ export class PlantillaService {
 
   async get(id: string) {
     const row = await prisma.plantilla.findFirst({
-      where: { id, eliminadaEn: null },
+      where: { id },
       include: {
+        usuarioCreacion: { select: { nombre: true } },
+        usuarioModificacion: { select: { nombre: true } },
         _count: { select: { generaciones: true } },
       },
     });
@@ -99,6 +102,7 @@ export class PlantillaService {
   async updateContenidoVersion(
     id: string,
     input: ContenidoPlantillaInput,
+    usuarioId: string,
   ): Promise<Plantilla | null> {
     const detail = await this.getWithVersionActual(id);
     if (!detail) return null;
@@ -125,6 +129,7 @@ export class PlantillaService {
           html,
           css,
           proyectoGrapes,
+          usuarioCreacionId: usuarioId,
         },
       });
 
@@ -147,12 +152,12 @@ export class PlantillaService {
 
       return tx.plantilla.update({
         where: { id },
-        data: { versionActual: nextVersion },
+        data: { versionActual: nextVersion, usuarioModificacionId: usuarioId },
       });
     });
   }
 
-  async create(input: CrearPlantillaInput): Promise<Plantilla> {
+  async create(input: CrearPlantillaInput, usuarioId: string): Promise<Plantilla> {
     const motor = input.motorPdf ?? PDF_MOTOR_AULA_ABIERTA;
     const usaAulaAbierta = motor === PDF_MOTOR_AULA_ABIERTA;
 
@@ -183,6 +188,7 @@ export class PlantillaService {
           tamanoPagina: input.tamanoPagina ?? "A4",
           orientacion: input.orientacion ?? "vertical",
           versionActual: 0,
+          usuarioCreacionId: usuarioId,
         },
       });
 
@@ -190,6 +196,7 @@ export class PlantillaService {
         data: {
           plantillaId: plantilla.id,
           numeroVersion: 1,
+          usuarioCreacionId: usuarioId,
           ...(usaAulaAbierta
             ? {
                 proyectoGrapes,
@@ -212,7 +219,7 @@ export class PlantillaService {
 
       return tx.plantilla.update({
         where: { id: plantilla.id },
-        data: { versionActual: 1 },
+        data: { versionActual: 1, usuarioModificacionId: usuarioId },
       });
     });
   }
@@ -220,9 +227,10 @@ export class PlantillaService {
   async update(
     id: string,
     input: ActualizarPlantillaInput,
+    usuarioId: string,
   ): Promise<Plantilla | null> {
     const existing = await prisma.plantilla.findFirst({
-      where: { id, eliminadaEn: null },
+      where: { id },
     });
     if (!existing) return null;
 
@@ -233,7 +241,8 @@ export class PlantillaService {
         ...(input.descripcion !== undefined
           ? { descripcion: input.descripcion }
           : {}),
-        ...(input.activa !== undefined ? { activa: input.activa } : {}),
+        ...(input.estado !== undefined ? { estado: input.estado } : {}),
+        usuarioModificacionId: usuarioId,
         ...(input.citacionesPorPagina !== undefined
           ? { citacionesPorPagina: input.citacionesPorPagina }
           : {}),
@@ -247,35 +256,19 @@ export class PlantillaService {
     });
   }
 
-  async softDelete(id: string): Promise<void> {
-    const existing = await prisma.plantilla.findFirst({
-      where: { id, eliminadaEn: null },
-      include: { _count: { select: { generaciones: true } } },
+  async softDelete(id: string, usuarioId: string): Promise<void> {
+    await prisma.plantilla.updateMany({
+      where: { id, estado: EstadoRegistro.ACTIVO },
+      data: {
+        estado: EstadoRegistro.INACTIVO,
+        usuarioModificacionId: usuarioId,
+      },
     });
-    if (!existing) return;
-
-    if (existing._count.generaciones > 0) {
-      await prisma.plantilla.update({
-        where: { id },
-        data: { eliminadaEn: new Date(), activa: false },
-      });
-      return;
-    }
-
-    await prisma.$transaction([
-      prisma.plantillaVariable.deleteMany({
-        where: {
-          version: { plantillaId: id },
-        },
-      }),
-      prisma.plantillaVersion.deleteMany({ where: { plantillaId: id } }),
-      prisma.plantilla.delete({ where: { id } }),
-    ]);
   }
 
-  async duplicate(id: string): Promise<Plantilla | null> {
+  async duplicate(id: string, usuarioId: string): Promise<Plantilla | null> {
     const source = await prisma.plantilla.findFirst({
-      where: { id, eliminadaEn: null },
+      where: { id },
     });
     if (!source) return null;
 
@@ -293,7 +286,8 @@ export class PlantillaService {
         data: {
           nombre: `${source.nombre} (copia)`,
           descripcion: source.descripcion,
-          activa: false,
+          estado: EstadoRegistro.INACTIVO,
+          usuarioCreacionId: usuarioId,
           citacionesPorPagina: source.citacionesPorPagina,
           tamanoPagina: source.tamanoPagina,
           orientacion: source.orientacion,
@@ -305,6 +299,7 @@ export class PlantillaService {
         data: {
           plantillaId: copy.id,
           numeroVersion: 1,
+          usuarioCreacionId: usuarioId,
           proyectoGrapes: latest.proyectoGrapes,
           html: latest.html,
           css: latest.css,
@@ -332,11 +327,10 @@ export class PlantillaService {
     });
   }
 
-  async countActive(filters: { activa?: boolean }) {
+  async countActive(filters: { estado?: EstadoRegistro }) {
     return prisma.plantilla.count({
       where: {
-        eliminadaEn: null,
-        ...(filters.activa !== undefined ? { activa: filters.activa } : {}),
+        ...(filters.estado !== undefined ? { estado: filters.estado } : {}),
       },
     });
   }

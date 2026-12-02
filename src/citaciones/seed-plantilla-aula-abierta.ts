@@ -1,3 +1,5 @@
+import { EstadoRegistro } from "@prisma/client";
+
 import { prisma } from "@/lib/prisma";
 
 import {
@@ -20,8 +22,9 @@ const VARIABLES = AULA_ABIERTA_VARIABLES;
 export async function ensurePlantillaAulaAbierta(): Promise<
   "created" | "updated" | "unchanged"
 > {
+  const creator = await prisma.usuario.findFirstOrThrow();
   const existing = await prisma.plantilla.findFirst({
-    where: { nombre: PLANTILLA_AULA_ABIERTA_NOMBRE, eliminadaEn: null },
+    where: { nombre: PLANTILLA_AULA_ABIERTA_NOMBRE },
   });
 
   if (!existing) {
@@ -31,7 +34,8 @@ export async function ensurePlantillaAulaAbierta(): Promise<
           nombre: PLANTILLA_AULA_ABIERTA_NOMBRE,
           descripcion:
             "Aula abierta (RENDIMIENTO / COMPORTAMIENTO / OTROS). Formato PDF con troquel y logo.",
-          activa: true,
+          estado: EstadoRegistro.ACTIVO,
+          usuarioCreacionId: creator.id,
           citacionesPorPagina: 1,
           tamanoPagina: "A4",
           orientacion: "vertical",
@@ -43,6 +47,7 @@ export async function ensurePlantillaAulaAbierta(): Promise<
         data: {
           plantillaId: plantilla.id,
           numeroVersion: 1,
+          usuarioCreacionId: creator.id,
           proyectoGrapes: PROYECTO_GRAPES,
           html: HTML,
           css: CSS,
@@ -73,6 +78,7 @@ export async function ensurePlantillaAulaAbierta(): Promise<
         data: {
           plantillaId: existing.id,
           numeroVersion: existing.versionActual || 1,
+          usuarioCreacionId: creator.id,
           proyectoGrapes: PROYECTO_GRAPES,
           html: HTML,
           css: CSS,
@@ -106,6 +112,7 @@ export async function ensurePlantillaAulaAbierta(): Promise<
       data: {
         plantillaId: existing.id,
         numeroVersion: nextVersion,
+        usuarioCreacionId: creator.id,
         proyectoGrapes: PROYECTO_GRAPES,
         html: HTML,
         css: CSS,
@@ -120,7 +127,11 @@ export async function ensurePlantillaAulaAbierta(): Promise<
     });
     await tx.plantilla.update({
       where: { id: existing.id },
-      data: { versionActual: nextVersion, activa: true },
+      data: {
+        versionActual: nextVersion,
+        estado: EstadoRegistro.ACTIVO,
+        usuarioModificacionId: creator.id,
+      },
     });
   });
 

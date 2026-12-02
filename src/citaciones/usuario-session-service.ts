@@ -1,4 +1,4 @@
-import type { SesionUsuario, Usuario } from "@prisma/client";
+import { EstadoRegistro, type SesionUsuario, type Usuario } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 
@@ -73,7 +73,7 @@ export class UsuarioSessionService {
     }
 
     const usuario = session.usuario;
-    if (usuario.estado !== "activo") {
+    if (usuario.estado !== EstadoRegistro.ACTIVO) {
       return { ok: false, reason: "usuario_inactivo" };
     }
 

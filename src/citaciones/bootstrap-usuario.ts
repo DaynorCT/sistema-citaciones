@@ -1,3 +1,5 @@
+import { EstadoRegistro } from "@prisma/client";
+
 import { assertPasswordIsAcceptable, hashPassword } from "@/auth/password";
 import { prisma } from "@/lib/prisma";
 
@@ -54,7 +56,7 @@ export async function bootstrapUsuario(
       nombre,
       hashContrasena,
       rol: "super_admin",
-      estado: "activo",
+      estado: EstadoRegistro.ACTIVO,
     },
   });
 

@@ -1,3 +1,5 @@
+import { EstadoRegistro } from "@prisma/client";
+
 import { adminError } from "@/http/errors";
 import { readOptionalJsonBody } from "@/http/json";
 import { parsePagination } from "@/http/query";
@@ -23,12 +25,11 @@ import {
 
 const service = new PlantillaService();
 
-function parseActivaFilter(url: URL): boolean | undefined {
-  const raw = url.searchParams.get("activa");
+function parseEstadoFilter(url: URL): EstadoRegistro | undefined {
+  const raw = url.searchParams.get("estado");
   if (raw === null || raw === "") return undefined;
-  if (raw === "true" || raw === "1") return true;
-  if (raw === "false" || raw === "0") return false;
-  throw adminError("VALIDATION_ERROR", { reason: "invalid_activa_filter" });
+  if (raw === EstadoRegistro.ACTIVO || raw === EstadoRegistro.INACTIVO) return raw;
+  throw adminError("VALIDATION_ERROR", { reason: "invalid_estado_filter" });
 }
 
 export async function handleListPlantillas(
@@ -41,12 +42,12 @@ export async function handleListPlantillas(
 
     const url = new URL(request.url);
     const page = parsePagination(url);
-    const activa = parseActivaFilter(url);
+    const estado = parseEstadoFilter(url);
 
     const rows = await service.list({
       limit: page.limit + 1,
       offset: page.offset,
-      activa,
+      estado,
     });
 
     const items = rows
@@ -76,12 +77,13 @@ export async function handleCreatePlantilla(
       });
     }
 
-    const plantilla = await service.create(parsed.data);
+    const plantilla = await service.create(parsed.data, auth.usuario.id);
     const detail = await service.get(plantilla.id);
-    const tieneGeneraciones = detail?.tieneGeneraciones ?? false;
+    if (!detail) throw adminError("INTERNAL_ERROR");
+    const tieneGeneraciones = detail.tieneGeneraciones;
 
     return jsonResponse(
-      { item: serializePlantilla(plantilla, tieneGeneraciones) },
+      { item: serializePlantilla(detail.plantilla, tieneGeneraciones) },
       { status: 201 },
     );
   });
@@ -130,7 +132,7 @@ export async function handlePatchPlantilla(
     const { contenido, ...meta } = parsed.data;
 
     if (Object.keys(meta).length > 0) {
-      const updatedMeta = await service.update(plantillaId, meta);
+      const updatedMeta = await service.update(plantillaId, meta, auth.usuario.id);
       if (!updatedMeta) throw adminError("NOT_FOUND");
     }
 
@@ -186,6 +188,7 @@ export async function handlePatchPlantilla(
           css: contenido.css,
           proyectoGrapes,
         },
+        auth.usuario.id,
       );
       if (!updatedContent) throw adminError("NOT_FOUND");
     }
@@ -215,7 +218,7 @@ export async function handleDeletePlantilla(
     const detail = await service.get(plantillaId);
     if (!detail) throw adminError("NOT_FOUND");
 
-    await service.softDelete(plantillaId);
+    await service.softDelete(plantillaId, auth.usuario.id);
 
     return jsonResponse({ ok: true });
   });
@@ -230,11 +233,13 @@ export async function handleDuplicatePlantilla(
     const auth = await requireUsuarioSession(request, runtime);
     requireCitacionesPermission(auth, "plantillas:write");
 
-    const copy = await service.duplicate(plantillaId);
+    const copy = await service.duplicate(plantillaId, auth.usuario.id);
     if (!copy) throw adminError("NOT_FOUND");
+    const detail = await service.get(copy.id);
+    if (!detail) throw adminError("INTERNAL_ERROR");
 
     return jsonResponse(
-      { item: serializePlantilla(copy, false) },
+      { item: serializePlantilla(detail.plantilla, detail.tieneGeneraciones) },
       { status: 201 },
     );
   });

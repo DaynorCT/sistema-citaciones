@@ -1,3 +1,5 @@
+import { EstadoRegistro } from "@prisma/client";
+
 import { jsonResponse } from "@/http/responses";
 import { prisma } from "@/lib/prisma";
 
@@ -16,12 +18,13 @@ export async function handleCitacionesDashboard(
     const [plantillasActivas, plantillasTotal, generacionesTotal, recientes] =
       await Promise.all([
         prisma.plantilla.count({
-          where: { eliminadaEn: null, activa: true },
+          where: { estado: EstadoRegistro.ACTIVO },
         }),
-        prisma.plantilla.count({ where: { eliminadaEn: null } }),
-        prisma.generacion.count(),
+        prisma.plantilla.count(),
+        prisma.generacion.count({ where: { estado: EstadoRegistro.ACTIVO } }),
         prisma.generacion.findMany({
-          orderBy: { creadoEn: "desc" },
+          where: { estado: EstadoRegistro.ACTIVO },
+          orderBy: { creadoEn: "desc"},
           take: 5,
           select: {
             id: true,

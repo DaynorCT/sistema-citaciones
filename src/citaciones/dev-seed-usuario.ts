@@ -1,4 +1,5 @@
 import argon2 from "argon2";
+import { EstadoRegistro } from "@prisma/client";
 
 import { verifyPassword } from "@/auth/password";
 import { prisma } from "@/lib/prisma";
@@ -36,7 +37,7 @@ export async function seedDefaultUsuarioIfEmpty(): Promise<boolean> {
       nombre: DEV_SEED_NOMBRE,
       hashContrasena,
       rol: "super_admin",
-      estado: "activo",
+      estado: EstadoRegistro.ACTIVO,
     },
   });
 
@@ -59,7 +60,7 @@ export async function ensureDevSeedUsuario(): Promise<"created" | "updated" | "u
         nombre: DEV_SEED_NOMBRE,
         hashContrasena,
         rol: "super_admin",
-        estado: "activo",
+        estado: EstadoRegistro.ACTIVO,
       },
     });
     return "created";
@@ -69,7 +70,7 @@ export async function ensureDevSeedUsuario(): Promise<"created" | "updated" | "u
     existing.hashContrasena,
     DEV_SEED_PASSWORD,
   );
-  const roleOk = existing.rol === "super_admin" && existing.estado === "activo";
+  const roleOk = existing.rol === "super_admin" && existing.estado === EstadoRegistro.ACTIVO;
   if (passwordOk && roleOk) {
     return "unchanged";
   }
@@ -79,7 +80,7 @@ export async function ensureDevSeedUsuario(): Promise<"created" | "updated" | "u
     data: {
       hashContrasena,
       rol: "super_admin",
-      estado: "activo",
+      estado: EstadoRegistro.ACTIVO,
     },
   });
   return "updated";

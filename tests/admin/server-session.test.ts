@@ -84,7 +84,7 @@ describe("server side session resolution", () => {
         nombre: "Admin Test",
         hashContrasena,
         rol: "admin",
-        estado: "activo",
+        estado: "ACTIVO",
       },
     });
 
@@ -129,7 +129,7 @@ describe("server side session resolution", () => {
         nombre: "Other",
         hashContrasena,
         rol: "admin",
-        estado: "activo",
+        estado: "ACTIVO",
       },
     });
 

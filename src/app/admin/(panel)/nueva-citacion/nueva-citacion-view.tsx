@@ -23,7 +23,7 @@ export function NuevaCitacionView() {
   const action = useAdminAction();
 
   const { data, error, loading } = useAdminQuery(
-    () => api.listPlantillas({ activa: true, limit: 50, offset: 0 }),
+    () => api.listPlantillas({ estado: "ACTIVO", limit: 50, offset: 0 }),
     [],
   );
 

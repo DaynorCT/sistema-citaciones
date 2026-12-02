@@ -1,4 +1,4 @@
-import type { Usuario } from "@prisma/client";
+import { EstadoRegistro, type Usuario } from "@prisma/client";
 
 import { verifyPassword } from "@/auth/password";
 import { adminError } from "@/http/errors";
@@ -44,7 +44,7 @@ export class UsuarioAuthService {
 
     const valid = await verifyPassword(usuario.hashContrasena, input.password);
     if (!valid) throw adminError("INVALID_CREDENTIALS");
-    if (usuario.estado !== "activo") throw adminError("INVALID_CREDENTIALS");
+    if (usuario.estado !== EstadoRegistro.ACTIVO) throw adminError("INVALID_CREDENTIALS");
 
     const issued = await this.#sessions.issue(usuario.id);
 
