@@ -20,11 +20,6 @@ import { PlantillaCreateDialog } from "./plantilla-create-dialog";
 import { PlantillaEditDialog } from "./plantilla-edit-dialog";
 import { PlantillaTextosDialog } from "./plantilla-textos-dialog";
 
-function etiquetaMotorPdf(motor: string) {
-  if (motor === "aula_abierta") return "Aula abierta";
-  return motor || "—";
-}
-
 function describeEstado(estado: Plantilla["estado"]) {
   return estado === "ACTIVO"
     ? { label: "ACTIVO", tone: "success" as const, hint: "Disponible para generar." }
@@ -197,7 +192,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                   render: (row) => (
                     <button
                       type="button"
-                      className="btn btn--secondary btn--sm"
+                      className="plantilla-textos-trigger"
                       aria-haspopup="dialog"
                       onClick={() => setTextosPlantilla(row)}
                     >
@@ -206,31 +201,10 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                   ),
                 },
                 {
-                  key: "meta",
-                  header: "Formato",
+                  key: "fechaCreacion",
+                  header: "Fecha de creación",
                   render: (row) => (
-                    <>
-                      <p className="table-primary">{etiquetaMotorPdf(row.motorPdf)}</p>
-                      <p className="table-muted">
-                        v{row.versionActual} · {row.cantidadVariables} campos ·{" "}
-                        {row.tamanoPagina} {row.orientacion}
-                      </p>
-                    </>
-                  ),
-                },
-                {
-                  key: "actualizado",
-                  header: "Creación / actualización",
-                  render: (row) => (
-                    <div>
-                      <p className="table-primary">{formatDateTime(row.fechaCreacion)}</p>
-                      <p className="table-muted">
-                        Creó: {row.usuarioCreacionNombre}
-                        {row.usuarioModificacionNombre
-                          ? ` · Modificó: ${row.usuarioModificacionNombre}`
-                          : " · Sin modificaciones"}
-                      </p>
-                    </div>
+                    <p className="table-primary">{formatDateTime(row.fechaCreacion)}</p>
                   ),
                 },
                 {

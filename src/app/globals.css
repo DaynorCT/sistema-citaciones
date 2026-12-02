@@ -2165,6 +2165,23 @@ tbody tr:last-child td {
   }
 }
 
+.plantilla-textos-trigger {
+  min-height: 24px;
+  padding: var(--space-xs) 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.plantilla-textos-trigger:hover {
+  color: var(--primary-dark);
+}
+
 .plantilla-textos,
 .plantilla-textos-list {
   display: grid;

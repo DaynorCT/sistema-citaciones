@@ -98,7 +98,7 @@ describe("Plantillas", () => {
   it("keeps the list compact and displays the full saved copy in a read-only dialog", async () => {
     const list = renderToStaticMarkup(createElement(PlantillasView, { canWrite: false }));
     expect(list).toContain(">Textos</th>");
-    expect(list).toContain(">Ver textos</button>");
+    expect(list).toContain('<button type="button" class="plantilla-textos-trigger" aria-haspopup="dialog">Ver textos</button>');
     expect(list).not.toContain("Título configurado");
     expect(list).not.toContain("Resumen de la invitación");
     expect(list).not.toContain('role="dialog"');
@@ -128,6 +128,21 @@ describe("Plantillas", () => {
     expect(detail).toMatch(/<ul[^>]*><li>RENDIMIENTO<\/li><li>COMPORTAMIENTO<\/li><li>OTROS<\/li><\/ul>/);
     expect(detail).toContain("Cierre configurado");
     expect(detail).not.toMatch(/<(form|input|textarea|select)\b/);
+  });
+
+  it("omits the format column from the list", () => {
+    const list = renderToStaticMarkup(createElement(PlantillasView, { canWrite: false }));
+    expect(list).not.toContain(">Formato</th>");
+    expect(list).not.toContain('data-label="Formato"');
+  });
+
+  it("shows the creation date without creator or editor details in the list", () => {
+    const list = renderToStaticMarkup(createElement(PlantillasView, { canWrite: false }));
+    expect(list).toContain(">Fecha de creación</th>");
+    expect(list).toContain("31 dic 2025, 20:00 (Bolivia)");
+    expect(list).not.toContain("Creó:");
+    expect(list).not.toContain(item.usuarioCreacionNombre);
+    expect(list).not.toContain("Sin modificaciones");
   });
 
   it("keeps the full template editor as a separate action", () => {
