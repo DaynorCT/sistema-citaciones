@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { DataTable } from "@/components/data-table";
 import { GeneracionPdfPreviewDialog } from "@/components/generacion-pdf-preview-dialog";
 import { Pagination } from "@/components/pagination";
+import { StatusPill } from "@/components/status-pill";
 import { ErrorState, LoadingState } from "@/components/states";
 import { IconActionButton } from "@/components/icon-action-button";
 import { StatusSwitch } from "@/components/status-switch";
@@ -17,7 +18,7 @@ import {
   createCitacionesApiClient,
   type Generacion,
 } from "@/lib/citaciones-api";
-import { DEFAULT_PAGE_LIMIT, describeError, formatDateTime } from "@/lib/admin-ui";
+import { DEFAULT_PAGE_LIMIT, describeError } from "@/lib/admin-ui";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/confirm-dialog";
 
@@ -141,7 +142,20 @@ export function HistorialView() {
                 {
                   key: "fecha",
                   header: "Creado",
-                  render: (row) => formatDateTime(row.creadoEn),
+                  render: (row) => new Date(row.creadoEn).toLocaleDateString("es-BO"),
+                },
+                {
+                  key: "estado",
+                  header: "Estado",
+                  render: (row) => (
+                    <StatusPill
+                      status={
+                        row.estado === "ACTIVO"
+                          ? { label: "ACTIVO", tone: "success", hint: "Generación activa." }
+                          : { label: "INACTIVO", tone: "danger", hint: "Generación inactiva." }
+                      }
+                    />
+                  ),
                 },
                 {
                   key: "acciones",
