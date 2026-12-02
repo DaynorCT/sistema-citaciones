@@ -115,7 +115,9 @@ describe("Plantillas", () => {
       }),
     );
     expect(detail).toContain('role="dialog"');
-    expect(detail).toContain(item.nombre);
+    expect(detail).toContain(`>${item.nombre}</h2>`);
+    expect(detail).toContain("Solo lectura");
+    expect(detail).toMatch(/<h3[^>]*>Datos del PDF<\/h3>[\s\S]*<h3[^>]*>Invitación<\/h3>[\s\S]*<h3[^>]*>Temas y cierre<\/h3>/);
     expect(detail).toContain("Título configurado");
     expect(detail).toContain("Estudiante:");
     expect(detail).toContain("Curso:");
@@ -123,7 +125,7 @@ describe("Plantillas", () => {
     expect(detail).toContain(", para conversar sobre:");
     expect(detail).toContain("RENDIMIENTO");
     expect(detail).toContain("COMPORTAMIENTO");
-    expect(detail).toContain("OTROS");
+    expect(detail).toMatch(/<ul[^>]*><li>RENDIMIENTO<\/li><li>COMPORTAMIENTO<\/li><li>OTROS<\/li><\/ul>/);
     expect(detail).toContain("Cierre configurado");
     expect(detail).not.toMatch(/<(form|input|textarea|select)\b/);
   });

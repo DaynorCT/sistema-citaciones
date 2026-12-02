@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "02-pestanas.html",
+  "handoffs": {
+    "02-pestanas.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-02T14:56:00.784Z",
+      "startedAt": "2026-12-02T14:56:04.115Z",
+      "implementedAt": "2026-12-02T14:59:39.058Z",
+      "note": "Pestañas implementadas en el editor de Plantillas. Verificado en Firefox: navegación con teclado, validación entre pestañas y guardado conjunto. La ruta de la app requiere iniciar sesión.",
+      "previewUrl": "http://localhost:3000/admin/plantillas"
+    }
+  }
+}

@@ -37,8 +37,9 @@ export function PlantillaTextosDialog({
     <FormDialog
       key={error ? "error" : "detail"}
       open
-      title={`Textos de ${nombre}`}
-      description="Textos guardados en la versión actual de la plantilla."
+      size="wide"
+      title={nombre}
+      description="Textos de la plantilla · Solo lectura"
       onClose={onClose}
     >
       {loading ? <LoadingState label="Cargando textos…" /> : null}
@@ -53,38 +54,60 @@ export function PlantillaTextosDialog({
         />
       ) : null}
       {!loading && !error && data && pdf ? (
-        <dl className="dialog-detail plantilla-textos">
-          <Texto label="Título:">
-            {pdf.citacion_titulo ?? data.citacionTitulo}
-            <span className="table-muted"> + materia (Excel)</span>
-          </Texto>
-          <Texto label="Etiquetas:">
-            <strong>{pdf.etiqueta_nombre ?? data.pdfEtiquetaNombre}</strong> nombre ·{" "}
-            <strong>{pdf.etiqueta_curso ?? data.pdfEtiquetaCurso}</strong> curso{" "}
-            <span className="table-muted">(Excel)</span>
-          </Texto>
-          <Texto label="Invitación:">
-            <p>{pdf.texto_invitacion ?? "—"}</p>
-            <p className="table-muted">U.E. (Config.) · fecha/hora (citación)</p>
-          </Texto>
-          {pdf.texto_fin_con_temas ? (
-            <Texto label="Si hay temas marcados, termina con">
-              {pdf.texto_fin_con_temas}
-            </Texto>
-          ) : null}
-          {pdf.texto_fin_sin_temas ? (
-            <Texto label="Si no hay temas, termina con">
-              {pdf.texto_fin_sin_temas}
-            </Texto>
-          ) : null}
-          <Texto label="Temas (marca × en citación):">
-            {pdf.simbolo_tema ?? data.pdfSimboloTema}{" "}
-            {pdf.etiqueta_tema_rendimiento ?? data.pdfEtiquetaTemaRendimiento} /{" "}
-            {pdf.etiqueta_tema_comportamiento ?? data.pdfEtiquetaTemaComportamiento} /{" "}
-            {pdf.etiqueta_tema_otros ?? data.pdfEtiquetaTemaOtros}
-          </Texto>
-          <Texto label="Cierre:">{pdf.texto_cierre ?? data.pdfTextoCierre}</Texto>
-        </dl>
+        <div className="plantilla-textos">
+          <section className="plantilla-textos-section">
+            <h3>Datos del PDF</h3>
+            <dl className="plantilla-textos-list">
+              <Texto label="Título base">
+                <strong>{pdf.citacion_titulo ?? data.citacionTitulo}</strong>
+                <span className="table-muted"> + materia (Excel)</span>
+              </Texto>
+            </dl>
+            <dl className="dialog-form-grid plantilla-textos-etiquetas">
+              <Texto label="Etiqueta del nombre">
+                {pdf.etiqueta_nombre ?? data.pdfEtiquetaNombre}
+              </Texto>
+              <Texto label="Etiqueta del curso">
+                {pdf.etiqueta_curso ?? data.pdfEtiquetaCurso}
+              </Texto>
+            </dl>
+          </section>
+          <section className="plantilla-textos-section">
+            <h3>Invitación</h3>
+            <p className="plantilla-textos-invitacion">{pdf.texto_invitacion ?? "—"}</p>
+            <p>U.E. (Config.) · fecha/hora (citación)</p>
+            {pdf.texto_fin_con_temas || pdf.texto_fin_sin_temas ? (
+              <dl className="dialog-form-grid plantilla-textos-finales">
+                {pdf.texto_fin_con_temas ? (
+                  <Texto label="Si hay temas marcados, termina con">
+                    {pdf.texto_fin_con_temas}
+                  </Texto>
+                ) : null}
+                {pdf.texto_fin_sin_temas ? (
+                  <Texto label="Si no hay temas, termina con">
+                    {pdf.texto_fin_sin_temas}
+                  </Texto>
+                ) : null}
+              </dl>
+            ) : null}
+          </section>
+          <section className="plantilla-textos-section">
+            <h3>Temas y cierre</h3>
+            <dl className="plantilla-textos-list">
+              <Texto label="Temas">
+                <ul className="plantilla-textos-temas" role="list">
+                  <li>{pdf.etiqueta_tema_rendimiento ?? data.pdfEtiquetaTemaRendimiento}</li>
+                  <li>{pdf.etiqueta_tema_comportamiento ?? data.pdfEtiquetaTemaComportamiento}</li>
+                  <li>{pdf.etiqueta_tema_otros ?? data.pdfEtiquetaTemaOtros}</li>
+                </ul>
+              </Texto>
+              <Texto label="Símbolo si se marca en citación">
+                {pdf.simbolo_tema ?? data.pdfSimboloTema}
+              </Texto>
+              <Texto label="Cierre / firma">{pdf.texto_cierre ?? data.pdfTextoCierre}</Texto>
+            </dl>
+          </section>
+        </div>
       ) : null}
     </FormDialog>
   );

@@ -38,6 +38,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
 
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const closeEditor = useCallback(() => setEditingId(null), []);
   const [textosPlantilla, setTextosPlantilla] = useState<Pick<Plantilla, "id" | "nombre"> | null>(null);
   const closeTextos = useCallback(() => setTextosPlantilla(null), []);
   const action = useAdminAction();
@@ -315,7 +316,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
           open={editingId !== null}
           canWrite={canWrite}
           pending={action.pending}
-          onClose={() => setEditingId(null)}
+          onClose={closeEditor}
           onSubmit={savePlantilla}
         />
       </div>

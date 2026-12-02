@@ -1360,7 +1360,105 @@ tbody tr:last-child td {
 }
 
 .plantilla-edit-dialog .dialog--wide {
+  display: flex;
+  flex-direction: column;
   width: min(760px, 100%);
+  padding: 0;
+}
+
+.plantilla-edit-dialog .dialog-head,
+.plantilla-edit-dialog .dialog-actions {
+  flex: none;
+  padding: var(--space-lg) var(--space-xl);
+}
+
+.plantilla-edit-dialog .dialog-head {
+  border-bottom: 1px solid var(--line);
+}
+
+.plantilla-edit-dialog .dialog-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.plantilla-edit-dialog .dialog-head p {
+  order: -1;
+  margin: 0;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.plantilla-edit-dialog .dialog-close {
+  min-width: 38px;
+  min-height: 38px;
+  font-size: 0;
+}
+
+.plantilla-edit-dialog .dialog-close::before {
+  content: "×";
+  font-size: 17px;
+}
+
+.plantilla-edit-dialog > .dialog-backdrop > .dialog > :not(.dialog-head, .plantilla-edit-form) {
+  margin: var(--space-lg) var(--space-xl);
+}
+
+.dialog-form.plantilla-edit-form {
+  min-height: 0;
+  gap: 0;
+  margin-top: 0;
+}
+
+.plantilla-edit-tabs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-xl);
+  border-bottom: 1px solid var(--line);
+}
+
+.plantilla-edit-tabs .btn[aria-selected="true"] {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.plantilla-edit-panels {
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-lg) var(--space-xl);
+}
+
+.plantilla-edit-section:not([hidden]) {
+  display: grid;
+  align-content: start;
+  gap: var(--space-md);
+  min-height: min(42vh, 360px);
+}
+
+.plantilla-edit-section h3 {
+  font-size: 13px;
+  color: var(--text-strong);
+}
+
+.plantilla-edit-dialog .dialog-actions {
+  border-top: 1px solid var(--line);
+}
+
+.plantilla-edit-dialog .dialog-actions .btn {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+@media (max-width: 520px) {
+  .plantilla-edit-dialog .dialog-head,
+  .plantilla-edit-dialog .dialog-actions,
+  .plantilla-edit-tabs,
+  .plantilla-edit-panels {
+    padding: var(--space-md);
+  }
 }
 
 .dialog--panel {
@@ -2067,9 +2165,62 @@ tbody tr:last-child td {
   }
 }
 
-.plantilla-textos .dialog-detail-value {
+.plantilla-textos,
+.plantilla-textos-list {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.plantilla-textos {
+  margin-top: var(--space-lg);
+}
+
+.plantilla-textos-section {
+  min-width: 0;
+  padding: var(--space-lg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.plantilla-textos-section h3 {
+  margin-bottom: var(--space-md);
+  color: var(--text-strong);
+  font-size: 14px;
+}
+
+.plantilla-textos-etiquetas,
+.plantilla-textos-finales {
+  margin-top: var(--space-md);
+}
+
+.plantilla-textos .dialog-detail-value,
+.plantilla-textos .plantilla-textos-invitacion {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.plantilla-textos .plantilla-textos-invitacion {
+  margin: 0;
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.plantilla-textos-temas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.plantilla-textos-temas li {
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-soft);
+  color: var(--text-strong);
 }
 
 /* PDF preview dialog */

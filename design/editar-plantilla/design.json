@@ -1,0 +1,27 @@
+{
+  "title": "Editar plantilla",
+  "brief": "Mejorar la jerarquía visual de Ver / editar sin cambiar campos, datos ni comportamiento.",
+  "artboards": [
+    {
+      "file": "01-secciones.html",
+      "title": "Secciones visibles",
+      "tradeoff": "Todo queda a la vista y se lee de arriba abajo; requiere un poco más de scroll.",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "02-pestanas.html",
+      "title": "Pestañas compactas",
+      "tradeoff": "Muestra solo el grupo que estás editando; exige alternar pestañas para revisar todo.",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "03-indice.html",
+      "title": "Índice lateral",
+      "tradeoff": "Saltás a una sección sin esconder los demás campos; el índice consume espacio horizontal.",
+      "width": 1280,
+      "height": 900
+    }
+  ]
+}

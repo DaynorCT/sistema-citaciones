@@ -1,0 +1,58 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secciones visibles — Editar plantilla</title><style>:root {
+  --primary: #0544a5;
+  --primary-dark: #043b7a;
+  --primary-soft: #e4ebf6;
+  --primary-tint: #d4e2f2;
+  --ink: #172a3a;
+  --text-strong: #111827;
+  --muted: #5a6b7a;
+  --placeholder: #7a8894;
+  --background: #f3f5f7;
+  --surface: #ffffff;
+  --field-muted: #edf1f4;
+  --line: #e3e7eb;
+  --success: #237a57;
+  --success-soft: #e4f1eb;
+  --on-success: #ffffff;
+  --warning: #e86f00;
+  --warning-dark: #c45c00;
+  --warning-soft: #fef0e6;
+  --on-warning: #7a4a00;
+  --error: #dc2626;
+  --error-dark: #b91c1c;
+  --error-soft: #fde8e8;
+  --on-error: #ffffff;
+  --neutral-soft: #e8ecef;
+  --on-primary: #ffffff;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-pill: 28px;
+  --card-shadow: 0 4px 12px rgba(14, 27, 42, 0.06);
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  /* Shared height for the logo band and the main top bar */
+  --shell-head-height: 68px;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}
+*{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--ink);font:14px/1.5 var(--font-sans)}button,input,select,textarea{font:inherit}button{cursor:pointer}h1,h2,h3,p{margin:0}:focus-visible{outline:2px solid var(--primary);outline-offset:2px}[hidden]{display:none!important}
+.app-top{display:flex;align-items:center;gap:var(--space-xl);min-height:68px;padding:0 var(--space-xl);background:var(--surface);border-bottom:1px solid var(--line)}.app-top strong{color:var(--primary)}.app-top span,.muted{color:var(--muted)}.page{max-width:1120px;margin:0 auto;padding:var(--space-xl)}.page h1{font-size:17px;margin-bottom:var(--space-lg)}.table{width:100%;border-collapse:collapse;background:var(--surface)}.table th,.table td{text-align:left;border-bottom:1px solid var(--line);padding:var(--space-md)}.pill{padding:var(--space-xs) var(--space-sm);border-radius:var(--radius-pill);background:var(--success-soft);color:var(--success);font-size:12px;font-weight:600}
+dialog{width:min(760px,calc(100% - 2 * var(--space-lg)));max-width:none;max-height:90vh;padding:0;border:0;border-radius:var(--radius-lg);box-shadow:var(--card-shadow);background:var(--surface);color:var(--ink);overflow:hidden}dialog::backdrop{background:rgba(14, 27, 42, 0.45)}.modal{display:flex;flex-direction:column;max-height:90vh}.header,.footer{display:flex;align-items:center;justify-content:space-between;gap:var(--space-md);padding:var(--space-lg) var(--space-xl);background:var(--surface);flex:none}.header{border-bottom:1px solid var(--line)}.header h2{font-size:17px;color:var(--text-strong)}.eyebrow{display:block;margin-bottom:var(--space-xs);font-size:12px;font-weight:600;color:var(--primary)}.footer{justify-content:flex-end;border-top:1px solid var(--line)}.footer [role=status]{margin-right:auto;font-size:12px;color:var(--muted)}
+.btn{border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--primary);min-height:38px;padding:var(--space-sm) var(--space-lg);font-weight:600}.btn.primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}.btn.primary:hover{background:var(--primary-dark)}.close{padding:var(--space-sm);min-width:38px;font-size:17px;line-height:1}
+.scroll{overflow:auto;min-height:0;padding:var(--space-lg) var(--space-xl);scroll-padding-top:var(--space-lg)}.section{min-width:0}.section h3{font-size:13px;font-weight:700;color:var(--text-strong);margin-bottom:var(--space-md)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-md)}.full{grid-column:1/-1}label{display:grid;gap:var(--space-xs);min-width:0}label span{font-size:13px;font-weight:600}label small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}input,select,textarea{width:100%;min-height:38px;border:1px solid var(--muted);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);padding:var(--space-sm) var(--space-md)}textarea{resize:vertical}
+.cards .scroll{background:var(--background);display:grid;gap:var(--space-md)}.cards .section{padding:var(--space-lg);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface)}
+.tablist{display:flex;flex-wrap:wrap;gap:var(--space-xs);padding:var(--space-sm) var(--space-xl);border-bottom:1px solid var(--line);flex:none}.tablist button,.index a{min-height:38px;padding:var(--space-sm) var(--space-md);font-weight:600;border:0;border-radius:var(--radius-sm);background:var(--surface);color:var(--primary);text-decoration:none}.tablist [aria-selected=true],.index a[aria-current=true]{background:var(--primary-soft);color:var(--primary-dark)}.tabs .scroll{min-height:min(42vh,360px)}
+.indexed .layout{display:grid;grid-template-columns:max-content minmax(0,1fr);overflow:hidden;min-height:0}.index{padding:var(--space-lg) var(--space-md);background:var(--background);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:var(--space-xs);overflow:auto}.indexed .section+.section{margin-top:var(--space-xl);padding-top:var(--space-lg);border-top:1px solid var(--line)}
+@media(max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}.header,.footer,.scroll,.tablist{padding:var(--space-md)}.indexed .layout{display:flex;flex-direction:column}.index{display:flex;flex-direction:row;flex-wrap:wrap;padding:var(--space-sm);border-right:0;border-bottom:1px solid var(--line)}.index a{padding:var(--space-xs);min-height:auto}.footer{flex-wrap:wrap}.footer [role=status]:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style></head><body>
+<header class="app-top"><strong>Sistema de citaciones</strong><span>Administración</span></header><main class="page" aria-labelledby="page-title"><h1 id="page-title">Plantillas</h1><table class="table"><thead><tr><th scope="col">Nombre</th><th scope="col">Estado</th><th scope="col">Revisar</th></tr></thead><tbody><tr><td>Citación aula abierta — Lenguas</td><td><span class="pill">ACTIVO</span></td><td><button type="button" class="btn" id="open">Ver / editar</button></td></tr><tr><td>Citación aula abierta — Matemática</td><td><span class="pill">ACTIVO</span></td><td>—</td></tr></tbody></table></main>
+<dialog class="cards" aria-labelledby="dialog-title"><form class="modal"><header class="header"><div><span class="eyebrow">Editar plantilla</span><h2 id="dialog-title">Citación aula abierta — Lenguas</h2></div><button type="button" class="btn close" data-close aria-label="Cerrar">×</button></header>
+<div class="scroll"><section class="section" id="general" aria-labelledby="section-general"><h3 id="section-general">Datos generales</h3><div class="grid"><label class=full><span>Nombre</span><input value="Citación aula abierta — Lenguas"></label><label><span>Tamaño</span><select><option>A4</option><option>Carta</option></select></label><label><span>Orientación</span><select><option>Vertical</option><option>Horizontal</option></select></label></div></section><section class="section" id="pdf" aria-labelledby="section-pdf"><h3 id="section-pdf">Textos del PDF</h3><div class="grid"><label><span>Título base</span><input value="CITACIÓN AULA ABIERTA"></label><label><span>Cierre / firma</span><input value="ATTE. DIRECCIÓN Y MAESTRA DE ÁREA"></label><label><span>Etiqueta del nombre</span><input value="Estudiante:"></label><label><span>Si hay temas marcados, termina con</span><input value=", para conversar sobre:"></label><label><span>Si no hay temas, termina con</span><input value="."></label><label><span>Símbolo si se marca en citación</span><input value="×"></label><label class="full"><span>Párrafo de invitación</span><textarea rows="3" aria-describedby="placeholders">Se solicita a los padres o tutores del estudiante asistir a la jornada de aula abierta en la **{{institucion}}** el **{{fecha_reunion}}**, a partir de las **{{hora}} HORAS**</textarea><small id="placeholders">Variables disponibles: {{institucion}}, {{fecha_reunion}}, {{hora}}. Negrita: **texto**.</small></label></div></section><section class="section" id="temas" aria-labelledby="section-temas"><h3 id="section-temas">Temas y curso</h3><div class="grid"><label><span>Tema 1 (checkbox)</span><input value="RENDIMIENTO"></label><label><span>Tema 2</span><input value="COMPORTAMIENTO"></label><label><span>Tema 3</span><input value="OTROS"></label><label><span>Etiqueta del curso</span><input value="Curso:"></label></div></section></div>
+<footer class="footer"><span role="status"></span><button type="button" class="btn" data-close>Cerrar</button><button type="submit" class="btn primary">Guardar cambios</button></footer></form></dialog><script>const dialog=document.querySelector('dialog');const open=document.getElementById('open');const status=dialog.querySelector('[role=status]');open.onclick=()=>dialog.showModal();dialog.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>dialog.close());dialog.addEventListener('close',()=>open.focus());dialog.querySelector('form').onsubmit=event=>{event.preventDefault();status.textContent='Vista previa: no se guardaron datos.';};dialog.showModal();
+const tabs=[...dialog.querySelectorAll('[role=tab]')];function selectTab(index,focus){tabs.forEach((tab,i)=>{const active=i===index;tab.setAttribute('aria-selected',active);tab.tabIndex=active?0:-1;document.getElementById(tab.getAttribute('aria-controls')).hidden=!active;});if(focus)tabs[index].focus();}tabs.forEach((tab,index)=>{tab.onclick=()=>selectTab(index,false);tab.onkeydown=event=>{const t={ArrowRight:(index+1)%tabs.length,ArrowLeft:(index+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[event.key];if(t!==undefined){event.preventDefault();selectTab(t,true);}};});
+const links=[...dialog.querySelectorAll('.index a')];links.forEach(link=>link.onclick=event=>{event.preventDefault();links.forEach(item=>item.removeAttribute('aria-current'));link.setAttribute('aria-current','true');const target=document.querySelector(link.getAttribute('href'));target.scrollIntoView({block:'start'});target.focus({preventScroll:true});});</script></body></html>
