@@ -2165,7 +2165,8 @@ tbody tr:last-child td {
   }
 }
 
-.plantilla-estado-filtro[aria-pressed="true"] {
+.plantilla-estado-filtro[aria-pressed="true"],
+.historial-estado-filtro[aria-pressed="true"] {
   background: var(--primary);
   color: var(--on-primary);
 }

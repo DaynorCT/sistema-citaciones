@@ -33,9 +33,18 @@ export async function handleListGeneraciones(
 
     const url = new URL(request.url);
     const page = parsePagination(url);
+    const estado = url.searchParams.get("estado") || "ACTIVO";
+    if (estado !== "ACTIVO" && estado !== "INACTIVO") {
+      throw adminError("VALIDATION_ERROR", { reason: "invalid_estado_filter" });
+    }
+    if (estado === "INACTIVO") {
+      requireCitacionesPermission(auth, "generaciones:write");
+    }
+
     const rows = await service.list({
       limit: page.limit + 1,
       offset: page.offset,
+      estado,
     });
 
     const items = rows

@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 
+import { ConfirmDialog, type ConfirmRequest } from "@/components/confirm-dialog";
 import { DataTable } from "@/components/data-table";
 import { IconActionButton } from "@/components/icon-action-button";
 import { ArchiveIcon, CheckCircleIcon, CopyIcon, EditIcon, ViewIcon } from "@/components/icons";
@@ -29,6 +30,13 @@ const FILTROS_ESTADO = [
   ["INACTIVO", "Inactivas", ArchiveIcon],
 ] as const;
 
+const CONFIRMAR_ACTIVACION: ConfirmRequest = {
+  title: "Activar plantilla",
+  description: "La plantilla volverá a Activas y se podrá elegir en Nueva citación. ¿Querés continuar?",
+  confirmLabel: "Activar",
+  tone: "primary",
+};
+
 function describeEstado(estado: Plantilla["estado"]) {
   return estado === "ACTIVO"
     ? { label: "ACTIVO", tone: "success" as const, hint: "Disponible para generar." }
@@ -42,6 +50,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
   const offset = readOffset(params);
 
   const [creating, setCreating] = useState(false);
+  const [activationTarget, setActivationTarget] = useState<Plantilla | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const closeEditor = useCallback(() => setEditingId(null), []);
   const [textosPlantilla, setTextosPlantilla] = useState<Pick<Plantilla, "id" | "nombre"> | null>(null);
@@ -103,6 +112,11 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
     });
   }
 
+  function requestStatusChange(row: Plantilla) {
+    if (row.estado === "ACTIVO") void toggleActiva(row);
+    else setActivationTarget(row);
+  }
+
   async function toggleActiva(row: Plantilla) {
     await action.run(async () => {
       const next = row.estado === "ACTIVO" ? "INACTIVO" : "ACTIVO";
@@ -115,7 +129,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
       return next === "INACTIVO"
         ? "Plantilla desactivada. La encontrás en Inactivas."
         : "Plantilla activada. La encontrás en Activas.";
-    });
+    }, () => setActivationTarget(null));
   }
 
   async function savePlantilla(id: string, input: ActualizarPlantillaInput) {
@@ -142,9 +156,6 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
       <div className="page-head">
         <div>
           <h1>Plantillas</h1>
-          <p className="page-lead">
-            Formatos de citación con versionado independiente para el historial.
-          </p>
         </div>
         {canWrite ? (
           <div className="page-head-actions">
@@ -200,7 +211,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
         {!loading && !error && result ? (
           <>
             <DataTable
-              caption="Plantillas registradas"
+              caption=""
               rows={items}
               rowKey={(row) => row.id}
               empty={
@@ -216,18 +227,10 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                     <p className="table-primary">{row.nombre}</p>
                   ),
                 },
-                {
-                  key: "estado",
-                  header: "Estado",
-                  render: (row) => {
-                    const estado = describeEstado(row.estado);
-                    return <StatusPill status={estado} />;
-                  },
-                },
-                {
+                ...(estado === "ACTIVO" ? [{
                   key: "textosPlantilla",
                   header: "Textos",
-                  render: (row) => (
+                  render: (row: Plantilla) => (
                     <button
                       type="button"
                       className="plantilla-textos-trigger"
@@ -237,13 +240,21 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                       Ver textos
                     </button>
                   ),
-                },
+                }] : []),
                 {
                   key: "fechaCreacion",
                   header: "Fecha de creación",
                   render: (row) => (
                     <p className="table-primary">{formatDateTime(row.fechaCreacion)}</p>
                   ),
+                },
+                {
+                  key: "estado",
+                  header: "Estado",
+                  render: (row) => {
+                    const estado = describeEstado(row.estado);
+                    return <StatusPill status={estado} />;
+                  },
                 },
                 {
                   key: "acciones",
@@ -256,30 +267,34 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                             <span>
                               <StatusSwitch
                                 on={row.estado === "ACTIVO"}
-                                onToggle={() => toggleActiva(row)}
+                                onToggle={() => requestStatusChange(row)}
                                 labelWhenOn="Desactivar plantilla"
                                 labelWhenOff="Activar plantilla"
                                 disabled={action.pending}
                               />
                             </span>
                           </Tooltip>
-                          <IconActionButton
-                            label="Editar plantilla"
-                            onClick={() => setEditingId(row.id)}
-                            disabled={action.pending}
-                          >
-                            <EditIcon />
-                          </IconActionButton>
-                          <IconActionButton
-                            label="Duplicar plantilla"
-                            tone="success"
-                            onClick={() => duplicate(row)}
-                            disabled={action.pending}
-                          >
-                            <CopyIcon />
-                          </IconActionButton>
+                          {row.estado === "ACTIVO" ? (
+                            <>
+                              <IconActionButton
+                                label="Editar plantilla"
+                                onClick={() => setEditingId(row.id)}
+                                disabled={action.pending}
+                              >
+                                <EditIcon />
+                              </IconActionButton>
+                              <IconActionButton
+                                label="Duplicar plantilla"
+                                tone="success"
+                                onClick={() => duplicate(row)}
+                                disabled={action.pending}
+                              >
+                                <CopyIcon />
+                              </IconActionButton>
+                            </>
+                          ) : null}
                         </>
-                      ) : (
+                      ) : row.estado === "ACTIVO" ? (
                         <IconActionButton
                           label="Ver plantilla"
                           onClick={() => setEditingId(row.id)}
@@ -287,7 +302,7 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
                         >
                           <ViewIcon />
                         </IconActionButton>
-                      )}
+                      ) : null}
                     </span>
                   ),
                 },
@@ -318,6 +333,15 @@ export function PlantillasView({ canWrite }: { canWrite: boolean }) {
           onClose={closeTextos}
         />
       ) : null}
+
+      <ConfirmDialog
+        request={activationTarget ? CONFIRMAR_ACTIVACION : null}
+        pending={action.pending}
+        onConfirm={() => {
+          if (activationTarget) void toggleActiva(activationTarget);
+        }}
+        onCancel={() => setActivationTarget(null)}
+      />
 
       <PlantillaCreateDialog
         open={creating}

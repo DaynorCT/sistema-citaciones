@@ -21,9 +21,9 @@ import type { PlantillaRenderContext } from "./plantilla-render";
 const configuracion = new ConfiguracionService();
 
 export class GeneracionService {
-  async list(options: { limit: number; offset: number }) {
+  async list(options: { limit: number; offset: number; estado: EstadoRegistro }) {
     const rows = await prisma.generacion.findMany({
-      where: { estado: EstadoRegistro.ACTIVO },
+      where: { estado: options.estado },
       orderBy: { creadoEn: "desc"},
       take: options.limit,
       skip: options.offset,

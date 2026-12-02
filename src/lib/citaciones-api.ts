@@ -286,7 +286,7 @@ export function createCitacionesApiClient(
         { method: "POST", body: {} },
       ).then((p) => p.item),
 
-    listGeneraciones: (params?: { limit?: number; offset?: number }) =>
+    listGeneraciones: (params?: { limit?: number; offset?: number; estado?: Generacion["estado"] }) =>
       request<ListResult<Generacion>>("/generaciones", { query: params }),
 
     createGeneracion: (input: CrearGeneracionInput) =>

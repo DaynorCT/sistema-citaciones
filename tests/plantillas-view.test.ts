@@ -147,6 +147,13 @@ describe("Plantillas", () => {
     expect(detail).not.toMatch(/<(form|input|textarea|select)\b/);
   });
 
+  it("keeps the listing without redundant introductory text or caption", () => {
+    const list = renderToStaticMarkup(createElement(PlantillasView, { canWrite: false }));
+    expect(list).toContain(">Plantillas</h1>");
+    expect(list).not.toContain("Plantillas registradas");
+    expect(list).not.toContain("Formatos de citación con versionado independiente para el historial.");
+  });
+
   it("omits the format column from the list", () => {
     const list = renderToStaticMarkup(createElement(PlantillasView, { canWrite: false }));
     expect(list).not.toContain(">Formato</th>");
@@ -172,7 +179,7 @@ describe("Plantillas", () => {
     expect(listPlantillas).toHaveBeenLastCalledWith(expect.objectContaining({ estado: "ACTIVO", offset: 0 }));
   });
 
-  it("lists only inactive templates on their tab, with the option to reactivate", () => {
+  it("offers only the reactivation switch for inactive templates", () => {
     params.set("estado", "INACTIVO");
     params.set("offset", "20");
     try {
@@ -182,6 +189,7 @@ describe("Plantillas", () => {
       expect(list).toContain(inactive.nombre);
       expect(list).not.toContain(item.nombre);
       expect(list).toMatch(/role="switch" aria-checked="false"[^>]*aria-label="Activar plantilla"/);
+      expect(list).not.toMatch(/aria-label="(?:Editar|Duplicar|Ver) plantilla"|>Ver textos<\/button>/);
       expect(listPlantillas).toHaveBeenLastCalledWith(expect.objectContaining({ estado: "INACTIVO", offset: 20 }));
     } finally {
       params.delete("estado");
