@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "02-panel-operativo.html",
+  "handoffs": {
+    "02-panel-operativo.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-02T18:52:42.791Z",
+      "startedAt": "2026-12-02T18:52:48.466Z",
+      "implementedAt": "2026-12-02T18:55:49.134Z",
+      "note": "Panel operativo implementado en el Dashboard. Verificado con Firefox a 1280, 820 y 390 px. La vista de la app requiere iniciar sesión.",
+      "previewUrl": "http://localhost:3000/admin"
+    }
+  }
+}

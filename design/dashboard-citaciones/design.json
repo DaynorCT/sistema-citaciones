@@ -1,0 +1,27 @@
+{
+  "title": "Dashboard de citaciones",
+  "brief": "Mejorar la jerarquía visual de cada tarjeta, mantener los mismos datos y mostrar Nueva citación como acción principal.",
+  "artboards": [
+    {
+      "file": "01-panel-compacto.html",
+      "title": "Panel compacto",
+      "tradeoff": "Indicadores y accesos en tarjetas iguales. Fácil de recorrer, sin que una tarjeta domine.",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "02-panel-operativo.html",
+      "title": "Panel operativo",
+      "tradeoff": "Una tarjeta azul destaca Nueva citación; útil cuando generar es la tarea más frecuente.",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "file": "03-actividad-primero.html",
+      "title": "Actividad primero",
+      "tradeoff": "La actividad reciente ocupa el espacio principal y los indicadores quedan a un costado.",
+      "width": 1280,
+      "height": 900
+    }
+  ]
+}

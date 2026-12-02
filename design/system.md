@@ -46,6 +46,8 @@ The dialog backdrop uses `rgba(14, 27, 42, 0.45)` (`src/app/globals.css`, `.dial
 
 ## Components
 
+- Dashboard cards (`src/app/globals.css`, `.card`, `.card-head`): surface, 16px padding, radius-lg and card shadow. Card headings use 17px/600; secondary text uses muted.
+- Dashboard indicators (`src/app/globals.css`, `.kpi`, `.kpi-label`, `.kpi-value`): labels use 12px/600 in muted, values use 30px/700 with a 1.15 line height. The indicator icon uses primary.
 - Dialog (`src/app/globals.css`, `.dialog`): surface, 24px padding, radius-lg, card shadow, scroll on vertical overflow. Template editor maximum width is 760px.
 - Fields (`src/app/globals.css`, `.field`): label above the control, 4px gap, 38px minimum control height and radius-sm. Controls are full width.
 - Buttons (`src/app/globals.css`, `.btn`): 14px/600 and radius-sm. Primary uses primary/on-primary; secondary uses surface/primary and a line border. Keep actions right-aligned in dialogs.
