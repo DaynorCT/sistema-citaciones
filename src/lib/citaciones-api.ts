@@ -104,6 +104,16 @@ export interface Generacion {
   usuarioCreacionId: string;
   usuarioModificacionId: string | null;
   actualizadoEn: string;
+  datosGenerales?: {
+    fechaEmision: string;
+    fechaReunion: string;
+    horaReunion: string;
+    lugarReunion?: string;
+    temaRendimiento?: boolean;
+    temaComportamiento?: boolean;
+    temaOtros?: boolean;
+    textoOtros?: string;
+  };
   plantilla: { nombre: string };
   plantillaVersion: { numeroVersion: number };
 }
@@ -283,6 +293,15 @@ export function createCitacionesApiClient(
       request<{ item: Generacion }>("/generaciones", {
         method: "POST",
         body: input,
+      }).then((p) => p.item),
+
+    updateGeneracionDetails: (
+      id: string,
+      datosGenerales: Partial<NonNullable<Generacion["datosGenerales"]>>,
+    ) =>
+      request<{ item: Generacion }>(`/generaciones/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: datosGenerales,
       }).then((p) => p.item),
 
     parseExcelEstudiantes: async (archivo: File) => {

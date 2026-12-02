@@ -25,6 +25,22 @@ export const destinatarioGeneracionSchema = z.object({
   materia: z.string().trim().max(120).optional(),
 });
 
+export const actualizarDatosGeneralesGeneracionSchema = z
+  .object({
+    fechaEmision: fechaSchema.optional(),
+    fechaReunion: fechaSchema.optional(),
+    horaReunion: horaSchema.optional(),
+    lugarReunion: z.string().trim().max(200).optional(),
+    temaRendimiento: z.boolean().optional(),
+    temaComportamiento: z.boolean().optional(),
+    temaOtros: z.boolean().optional(),
+    textoOtros: z.string().trim().max(500).optional(),
+  })
+  .strict()
+  .refine((datos) => Object.keys(datos).length > 0, {
+    message: "datos_generales_requeridos",
+  });
+
 export const crearGeneracionSchema = z.object({
   nombre: z.string().trim().min(1).max(160),
   plantillaId: z.string().trim().min(1),
@@ -38,4 +54,7 @@ export const crearGeneracionSchema = z.object({
 export type CrearGeneracionInput = z.infer<typeof crearGeneracionSchema>;
 export type DatosGeneralesGeneracion = z.infer<
   typeof datosGeneralesGeneracionSchema
+>;
+export type ActualizarDatosGeneralesGeneracionInput = z.input<
+  typeof actualizarDatosGeneralesGeneracionSchema
 >;

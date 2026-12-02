@@ -6,6 +6,10 @@ import { DataTable } from "@/components/data-table";
 import { GeneracionPdfPreviewDialog } from "@/components/generacion-pdf-preview-dialog";
 import { Pagination } from "@/components/pagination";
 import { ErrorState, LoadingState } from "@/components/states";
+import { IconActionButton } from "@/components/icon-action-button";
+import { Tooltip } from "@/components/tooltip";
+import { DownloadIcon, EditIcon, ViewIcon } from "@/components/icons";
+import { useAdminAction } from "@/components/use-admin-action";
 import { useAdminQuery } from "@/components/use-admin-query";
 import { readOffset, useListParams } from "@/components/use-list-params";
 import {
@@ -13,6 +17,8 @@ import {
   type Generacion,
 } from "@/lib/citaciones-api";
 import { DEFAULT_PAGE_LIMIT, describeError, formatDateTime } from "@/lib/admin-ui";
+
+import { GeneracionEditDialog } from "./generacion-edit-dialog";
 
 export function HistorialView() {
   const api = useMemo(() => createCitacionesApiClient(), []);
@@ -27,15 +33,26 @@ export function HistorialView() {
   const items = data?.items ?? [];
   const page = data?.page;
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [editingItem, setEditingItem] = useState<Generacion | null>(null);
+  const action = useAdminAction();
+
+  async function saveGenerationDetails(
+    item: Generacion,
+    datos: Partial<NonNullable<Generacion["datosGenerales"]>>,
+  ) {
+    await action.run(async () => {
+      await api.updateGeneracionDetails(item.id, datos);
+      setEditingItem(null);
+      reload();
+      return "Se actualizaron los datos y el PDF de la citación.";
+    });
+  }
 
   return (
     <>
-      <div className="page-head">
+      <div className="page-head page-head--historial">
         <div>
           <h1>Historial</h1>
-          <p className="page-lead">
-            Generaciones guardadas con plantilla, versión y descarga PDF.
-          </p>
         </div>
       </div>
 
@@ -61,7 +78,7 @@ export function HistorialView() {
         {data ? (
           <>
             <DataTable<Generacion>
-              caption="Generaciones de citaciones"
+              caption=""
               columns={[
                 {
                   key: "nombre",
@@ -90,19 +107,32 @@ export function HistorialView() {
                 },
                 {
                   key: "acciones",
-                  header: "Descarga",
+                  header: "Acciones",
                   render: (row) => (
                     <span className="table-actions">
-                      <button
-                        type="button"
-                        className="btn btn--secondary btn--sm"
+                      <IconActionButton
+                        label="Editar datos de la citación"
+                        tone="default"
+                        onClick={() => setEditingItem(row)}
+                      >
+                        <EditIcon />
+                      </IconActionButton>
+                      <IconActionButton
+                        label="Ver documento"
+                        tone="success"
                         onClick={() => setPreviewId(row.id)}
                       >
-                        Vista previa
-                      </button>
-                      <a href={api.pdfGeneracionUrl(row.id)} className="link">
-                        Descargar
-                      </a>
+                        <ViewIcon />
+                      </IconActionButton>
+                      <Tooltip content="Descargar documento">
+                        <a
+                          href={api.pdfGeneracionUrl(row.id)}
+                          className="icon-action icon-action--warning"
+                          aria-label="Descargar documento"
+                        >
+                          <DownloadIcon />
+                        </a>
+                      </Tooltip>
                     </span>
                   ),
                 },
@@ -133,6 +163,18 @@ export function HistorialView() {
           pdfDownloadUrl={api.pdfGeneracionUrl(previewId)}
           onClose={() => setPreviewId(null)}
         />
+      ) : null}
+
+      <GeneracionEditDialog
+        item={editingItem}
+        onClose={() => setEditingItem(null)}
+        onSave={saveGenerationDetails}
+      />
+
+      {action.notice ? (
+        <div className="visually-hidden" role="status" aria-live="polite">
+          {action.notice.message}
+        </div>
       ) : null}
     </>
   );

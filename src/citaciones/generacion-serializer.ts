@@ -13,6 +13,7 @@ export interface GeneracionDto {
   actualizadoEn: string;
   usuarioCreacionNombre: string;
   usuarioModificacionNombre: string | null;
+  datosGenerales?: unknown;
   plantilla: {
     nombre: string;
   };

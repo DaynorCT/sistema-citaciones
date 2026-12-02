@@ -1,10 +1,10 @@
-"use client";
-
 import type { ReactNode } from "react";
 
+import { Tooltip } from "./tooltip";
+
 /**
- * Icon-only control for tables and dense toolbars. The label is shown as a
- * native tooltip (`title`) and exposed to assistive tech via `aria-label`.
+ * Icon-only control for tables and dense toolbars with a styled tooltip and
+ * an accessible label.
  */
 export function IconActionButton({
   label,
@@ -15,26 +15,29 @@ export function IconActionButton({
 }: {
   label: string;
   onClick: () => void;
-  tone?: "default" | "warning" | "danger";
+  tone?: "default" | "success" | "warning" | "danger";
   disabled?: boolean;
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      className={`icon-action${
-        tone === "warning"
-          ? " icon-action--warning"
-          : tone === "danger"
-            ? " icon-action--danger"
-            : ""
-      }`}
-      disabled={disabled}
-      title={label}
-      aria-label={label}
-      onClick={onClick}
-    >
-      {children}
-    </button>
+    <Tooltip content={label}>
+      <button
+        type="button"
+        className={`icon-action${
+          tone === "success"
+            ? " icon-action--success"
+            : tone === "warning"
+              ? " icon-action--warning"
+              : tone === "danger"
+                ? " icon-action--danger"
+                : ""
+        }`}
+        disabled={disabled}
+        aria-label={label}
+        onClick={onClick}
+      >
+        {children}
+      </button>
+    </Tooltip>
   );
 }

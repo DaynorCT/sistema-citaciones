@@ -8,7 +8,10 @@ import {
   requireCitacionesPermission,
   requireUsuarioSession,
 } from "./guard";
-import { crearGeneracionSchema } from "./generacion-schemas";
+import {
+  actualizarDatosGeneralesGeneracionSchema,
+  crearGeneracionSchema,
+} from "./generacion-schemas";
 import { serializeGeneracion } from "./generacion-serializer";
 import { GeneracionService } from "./generacion-service";
 import { runCitacionesRequest } from "./runner";
@@ -33,7 +36,10 @@ export async function handleListGeneraciones(
 
     const items = rows
       .slice(0, page.limit)
-      .map((row) => serializeGeneracion(row));
+      .map((row) => ({
+        ...serializeGeneracion(row),
+        datosGenerales: JSON.parse(row.datosGeneralesJson) as unknown,
+      }));
 
     return listResponse(items, page, rows.length > page.limit);
   });
@@ -76,6 +82,37 @@ export async function handleCreateGeneracion(
       }
       throw error;
     }
+  });
+}
+
+export async function handlePatchGeneracion(
+  request: Request,
+  runtime: CitacionesRuntime,
+  generacionId: string,
+): Promise<Response> {
+  return runCitacionesRequest(request, runtime, async () => {
+    const auth = await requireUsuarioSession(request, runtime);
+    requireCitacionesPermission(auth, "generaciones:write");
+
+    const body = await readOptionalJsonBody(request);
+    const parsed = actualizarDatosGeneralesGeneracionSchema.safeParse(body);
+    if (!parsed.success) {
+      throw adminError("VALIDATION_ERROR", {
+        reason: "invalid_body",
+        issues: parsed.error.flatten(),
+      });
+    }
+
+    const updated = await service.updateDetails(
+      generacionId,
+      auth.usuario.id,
+      parsed.data,
+    );
+    if (!updated) throw adminError("NOT_FOUND");
+
+    const detail = await service.get(generacionId);
+    if (!detail) throw adminError("NOT_FOUND");
+    return jsonResponse({ item: serializeGeneracion(detail) });
   });
 }
 

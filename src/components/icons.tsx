@@ -117,7 +117,7 @@ export function LogOutIcon() {
 
 export function ViewIcon() {
   return (
-    <svg {...base}>
+    <svg {...base} strokeWidth={2.8}>
       <path d="M2.5 12s3.75-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.75 6.5-9.5 6.5S2.5 12 2.5 12Z" />
       <circle cx="12" cy="12" r="2.75" />
     </svg>
@@ -128,6 +128,15 @@ export function EditIcon() {
   return (
     <svg {...base}>
       <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5 13-13.5z" />
+    </svg>
+  );
+}
+
+export function DownloadIcon() {
+  return (
+    <svg {...base} strokeWidth={2.8}>
+      <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
+      <path d="M5 17v3h14v-3" />
     </svg>
   );
 }

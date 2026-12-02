@@ -8,7 +8,10 @@ import {
   buildRenderContextGeneral,
   datosGeneralesFromJson,
 } from "./generacion-context";
-import type { CrearGeneracionInput } from "./generacion-schemas";
+import type {
+  ActualizarDatosGeneralesGeneracionInput,
+  CrearGeneracionInput,
+} from "./generacion-schemas";
 import { renderGeneracionPdfBuffer } from "./citacion-pdfmake";
 import { resolveFondoCitacionDataUri } from "./citacion-fondo";
 import { motorPdfDesdeProyecto } from "./plantilla-pdf-motores";
@@ -91,6 +94,39 @@ export class GeneracionService {
       });
 
       return generacion;
+    });
+  }
+
+  async updateDetails(
+    id: string,
+    usuarioId: string,
+    datosGenerales: ActualizarDatosGeneralesGeneracionInput,
+  ): Promise<Generacion | null> {
+    return prisma.$transaction(async (tx) => {
+      const existing = await tx.generacion.findFirst({
+        where: { id, estado: EstadoRegistro.ACTIVO },
+        select: { id: true, datosGeneralesJson: true },
+      });
+      if (!existing) return null;
+
+      const datosActuales = datosGeneralesFromJson(existing.datosGeneralesJson);
+      const datosActualizados = { ...datosActuales, ...datosGenerales };
+      if (!datosActualizados.temaOtros) datosActualizados.textoOtros = undefined;
+
+      await tx.generacion.update({
+        where: { id },
+        data: {
+          datosGeneralesJson: JSON.stringify(datosActualizados),
+          usuarioModificacionId: usuarioId,
+        },
+      });
+
+      await tx.generacionDestinatario.updateMany({
+        where: { generacionId: id, estado: EstadoRegistro.ACTIVO },
+        data: { usuarioModificacionId: usuarioId },
+      });
+
+      return tx.generacion.findUnique({ where: { id } });
     });
   }
 

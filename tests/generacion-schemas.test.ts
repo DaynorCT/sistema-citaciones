@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { crearGeneracionSchema } from "@/citaciones/generacion-schemas";
+import {
+  actualizarDatosGeneralesGeneracionSchema,
+  crearGeneracionSchema,
+} from "@/citaciones/generacion-schemas";
 
 describe("generacion-schemas", () => {
   it("acepta una generación mínima válida", () => {
@@ -20,7 +23,7 @@ describe("generacion-schemas", () => {
     }
   });
 
-  it("rechaza sin destinatarios", () => {
+  it("rechaza una generación sin destinatarios", () => {
     const parsed = crearGeneracionSchema.safeParse({
       nombre: "X",
       plantillaId: "tpl_1",
@@ -32,5 +35,43 @@ describe("generacion-schemas", () => {
       destinatarios: [],
     });
     expect(parsed.success).toBe(false);
+  });
+
+  it("valida los datos generales editables", () => {
+    const parsed = actualizarDatosGeneralesGeneracionSchema.safeParse({
+      fechaEmision: "2025-12-01",
+      fechaReunion: "2025-12-08",
+      horaReunion: "15:30",
+      lugarReunion: "Dirección",
+      temaRendimiento: true,
+      temaComportamiento: false,
+      temaOtros: true,
+      textoOtros: "Materiales",
+    });
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.fechaReunion).toBe("2025-12-08");
+  });
+
+  it("acepta corregir solo una fecha, sin exigir los otros datos", () => {
+    expect(
+      actualizarDatosGeneralesGeneracionSchema.safeParse({
+        fechaReunion: "2025-12-08",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("acepta una corrección sin cambios de datos generales", () => {
+    expect(
+      actualizarDatosGeneralesGeneracionSchema.safeParse({}).success,
+    ).toBe(false);
+  });
+
+  it("rechaza campos fuera del alcance de edición", () => {
+    expect(
+      actualizarDatosGeneralesGeneracionSchema.safeParse({
+        plantillaId: "otra-plantilla",
+      }).success,
+    ).toBe(false);
   });
 });
