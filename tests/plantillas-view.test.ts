@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { PlantillaCreateDialog } from "@/app/admin/(panel)/plantillas/plantilla-create-dialog";
 import { PlantillasView } from "@/app/admin/(panel)/plantillas/plantillas-view";
+import { StatusSwitch } from "@/components/status-switch";
 
 const { item, invitation } = vi.hoisted(() => {
   const invitation = `${"Texto de la invitación. ".repeat(12)}Fin completo.`;
@@ -39,18 +40,34 @@ const { item, invitation } = vi.hoisted(() => {
   };
 });
 
+const { params, listPlantillas } = vi.hoisted(() => ({
+  params: new URLSearchParams(),
+  listPlantillas: vi.fn(async () => ({ items: [] })),
+}));
+const inactive = { ...item, id: "plantilla-2", nombre: "Plantilla inactiva", estado: "INACTIVO" };
+
+vi.mock("@/lib/citaciones-api", () => ({
+  createCitacionesApiClient: () => ({ listPlantillas }),
+}));
+
 vi.mock("@/components/use-list-params", () => ({
-  useListParams: () => ({ params: new URLSearchParams(), setParams: vi.fn() }),
-  readOffset: () => 0,
+  useListParams: () => ({ params, setParams: vi.fn() }),
+  readOffset: () => Number(params.get("offset") ?? 0),
 }));
 
 vi.mock("@/components/use-admin-query", () => ({
-  useAdminQuery: (_loader: unknown, [key]: [number | string]) => ({
-    data: key === item.id ? item : { items: [item] },
-    error: null,
-    loading: false,
-    reload: vi.fn(),
-  }),
+  useAdminQuery: (loader: () => Promise<unknown>, [key, estado]: [number | string, string?]) => {
+    if (key !== item.id) void loader();
+    return {
+      data: key === item.id ? item : estado ? {
+        estado,
+        result: { items: estado === "ACTIVO" ? [item] : [inactive] },
+      } : { items: [item, inactive] },
+      error: null,
+      loading: false,
+      reload: vi.fn(),
+    };
+  },
 }));
 
 describe("Plantillas", () => {
@@ -145,8 +162,56 @@ describe("Plantillas", () => {
     expect(list).not.toContain("Sin modificaciones");
   });
 
-  it("keeps the full template editor as a separate action", () => {
+  it("opens on active templates and requests only those rows", () => {
     const list = renderToStaticMarkup(createElement(PlantillasView, { canWrite: true }));
-    expect(list).toContain(">Ver / editar</button>");
+    expect(list).toMatch(/aria-label="Activas" aria-pressed="true"[^>]*><svg/);
+    expect(list).toMatch(/aria-label="Inactivas" aria-pressed="false"[^>]*><svg/);
+    expect(list).not.toMatch(/>(Activas|Inactivas)<\/button>/);
+    expect(list).toContain(item.nombre);
+    expect(list).not.toContain(inactive.nombre);
+    expect(listPlantillas).toHaveBeenLastCalledWith(expect.objectContaining({ estado: "ACTIVO", offset: 0 }));
+  });
+
+  it("lists only inactive templates on their tab, with the option to reactivate", () => {
+    params.set("estado", "INACTIVO");
+    params.set("offset", "20");
+    try {
+      const list = renderToStaticMarkup(createElement(PlantillasView, { canWrite: true }));
+      expect(list).toMatch(/aria-label="Inactivas" aria-pressed="true"[^>]*><svg/);
+      expect(list).toMatch(/aria-label="Activas" aria-pressed="false"[^>]*><svg/);
+      expect(list).toContain(inactive.nombre);
+      expect(list).not.toContain(item.nombre);
+      expect(list).toMatch(/role="switch" aria-checked="false"[^>]*aria-label="Activar plantilla"/);
+      expect(listPlantillas).toHaveBeenLastCalledWith(expect.objectContaining({ estado: "INACTIVO", offset: 20 }));
+    } finally {
+      params.delete("estado");
+      params.delete("offset");
+    }
+  });
+
+  it("groups the status switch and edit and duplicate icons in Actions", () => {
+    const list = renderToStaticMarkup(createElement(PlantillasView, { canWrite: true }));
+    expect(list).toContain(">Acciones</th>");
+    expect(list).not.toContain(">Revisar</th>");
+    expect(list).toMatch(/role="switch" aria-checked="true"[^>]*aria-label="Desactivar plantilla"/);
+    expect(list).toMatch(/aria-label="Editar plantilla"><svg/);
+    expect(list).toMatch(/aria-label="Duplicar plantilla"><svg/);
+  });
+
+  it("retains the enabled switch by default and allows disabling it during a save", () => {
+    const props = {
+      on: true,
+      onToggle: vi.fn(),
+      labelWhenOn: "Desactivar",
+      labelWhenOff: "Activar",
+    };
+    expect(renderToStaticMarkup(createElement(StatusSwitch, props))).not.toContain('disabled=""');
+    expect(renderToStaticMarkup(createElement(StatusSwitch, { ...props, disabled: true }))).toContain('disabled=""');
+  });
+
+  it("keeps the read-only template action without exposing mutations", () => {
+    const list = renderToStaticMarkup(createElement(PlantillasView, { canWrite: false }));
+    expect(list).toMatch(/aria-label="Ver plantilla"><svg/);
+    expect(list).not.toMatch(/role="switch"|aria-label="(?:Editar|Duplicar) plantilla"/);
   });
 });

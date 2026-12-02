@@ -132,11 +132,29 @@ export function EditIcon() {
   );
 }
 
+export function CopyIcon() {
+  return (
+    <svg {...base}>
+      <rect x="8" y="8" width="12" height="12" rx="2" />
+      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+    </svg>
+  );
+}
+
 export function DownloadIcon() {
   return (
     <svg {...base} strokeWidth={2.8}>
       <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
       <path d="M5 17v3h14v-3" />
+    </svg>
+  );
+}
+
+export function ArchiveIcon() {
+  return (
+    <svg {...base}>
+      <rect x="3" y="4" width="18" height="4" rx="1" />
+      <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4" />
     </svg>
   );
 }

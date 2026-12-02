@@ -2165,6 +2165,11 @@ tbody tr:last-child td {
   }
 }
 
+.plantilla-estado-filtro[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
 .plantilla-textos-trigger {
   min-height: 24px;
   padding: var(--space-xs) 0;

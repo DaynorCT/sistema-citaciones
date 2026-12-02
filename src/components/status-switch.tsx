@@ -9,9 +9,11 @@ export function StatusSwitch({
   onToggle,
   labelWhenOn,
   labelWhenOff,
+  disabled,
 }: {
   on: boolean;
   onToggle: () => void;
+  disabled?: boolean;
   /** Tooltip when the switch is on (action will turn it off). */
   labelWhenOn: string;
   /** Tooltip when the switch is off (action will turn it on). */
@@ -27,6 +29,7 @@ export function StatusSwitch({
       className={`status-switch ${on ? "status-switch--on" : "status-switch--off"}`}
       title={label}
       aria-label={label}
+      disabled={disabled}
       onClick={onToggle}
     >
       <span className="status-switch-track" aria-hidden="true">
