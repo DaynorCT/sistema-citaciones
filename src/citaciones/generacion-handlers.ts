@@ -10,9 +10,13 @@ import {
 } from "./guard";
 import {
   actualizarDatosGeneralesGeneracionSchema,
+  actualizarEstadoGeneracionSchema,
   crearGeneracionSchema,
 } from "./generacion-schemas";
-import { serializeGeneracion } from "./generacion-serializer";
+import {
+  serializeGeneracion,
+  serializeGeneracionDetalle,
+} from "./generacion-serializer";
 import { GeneracionService } from "./generacion-service";
 import { runCitacionesRequest } from "./runner";
 import type { CitacionesRuntime } from "./runtime";
@@ -82,6 +86,36 @@ export async function handleCreateGeneracion(
       }
       throw error;
     }
+  });
+}
+
+export async function handlePatchGeneracionEstado(
+  request: Request,
+  runtime: CitacionesRuntime,
+  generacionId: string,
+): Promise<Response> {
+  return runCitacionesRequest(request, runtime, async () => {
+    const auth = await requireUsuarioSession(request, runtime);
+    requireCitacionesPermission(auth, "generaciones:write");
+
+    const body = await readOptionalJsonBody(request);
+    const parsed = actualizarEstadoGeneracionSchema.safeParse(body);
+    if (!parsed.success) {
+      throw adminError("VALIDATION_ERROR", {
+        reason: "invalid_body",
+        issues: parsed.error.flatten(),
+      });
+    }
+
+    const updated = await service.updateStatus(
+      generacionId,
+      auth.usuario.id,
+      parsed.data.estado,
+    );
+    if (!updated) throw adminError("NOT_FOUND");
+    const detail = await service.get(generacionId);
+    if (!detail) throw adminError("NOT_FOUND");
+    return jsonResponse({ item: serializeGeneracionDetalle(detail) });
   });
 }
 

@@ -97,6 +97,19 @@ export class GeneracionService {
     });
   }
 
+  async updateStatus(
+    id: string,
+    usuarioId: string,
+    estado: EstadoRegistro,
+  ): Promise<Generacion | null> {
+    const result = await prisma.generacion.updateMany({
+      where: { id },
+      data: { estado, usuarioModificacionId: usuarioId },
+    });
+    if (result.count === 0) return null;
+    return prisma.generacion.findUnique({ where: { id } });
+  }
+
   async updateDetails(
     id: string,
     usuarioId: string,

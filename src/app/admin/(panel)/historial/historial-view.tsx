@@ -7,6 +7,7 @@ import { GeneracionPdfPreviewDialog } from "@/components/generacion-pdf-preview-
 import { Pagination } from "@/components/pagination";
 import { ErrorState, LoadingState } from "@/components/states";
 import { IconActionButton } from "@/components/icon-action-button";
+import { StatusSwitch } from "@/components/status-switch";
 import { Tooltip } from "@/components/tooltip";
 import { DownloadIcon, EditIcon, ViewIcon } from "@/components/icons";
 import { useAdminAction } from "@/components/use-admin-action";
@@ -17,6 +18,8 @@ import {
   type Generacion,
 } from "@/lib/citaciones-api";
 import { DEFAULT_PAGE_LIMIT, describeError, formatDateTime } from "@/lib/admin-ui";
+
+import { ConfirmDialog, type ConfirmRequest } from "@/components/confirm-dialog";
 
 import { GeneracionEditDialog } from "./generacion-edit-dialog";
 
@@ -34,7 +37,42 @@ export function HistorialView() {
   const page = data?.page;
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<Generacion | null>(null);
+  const [statusConfirmation, setStatusConfirmation] = useState<{
+    item: Generacion;
+    request: ConfirmRequest;
+  } | null>(null);
   const action = useAdminAction();
+
+  function requestGenerationStatusChange(item: Generacion) {
+    const desactivando = item.estado === "ACTIVO";
+    setStatusConfirmation({
+      item,
+      request: {
+        title: desactivando ? "Desactivar generación" : "Activar generación",
+        description: desactivando
+          ? "Al desactivar esta generación, dejará de aparecer en Historial y ya no se podrá ver ni descargar su documento. ¿Querés continuar?"
+          : "Al activar esta generación, volverá a aparecer en Historial y se podrá ver y descargar su documento. ¿Querés continuar?",
+        confirmLabel: desactivando ? "Desactivar" : "Activar",
+        tone: desactivando ? "danger" : "primary",
+      },
+    });
+  }
+
+  async function confirmGenerationStatusChange() {
+    if (!statusConfirmation) return;
+    const { item } = statusConfirmation;
+    await action.run(async () => {
+      await api.updateGeneracionStatus(
+        item.id,
+        item.estado === "ACTIVO" ? "INACTIVO" : "ACTIVO",
+      );
+      setStatusConfirmation(null);
+      reload();
+      return item.estado === "ACTIVO"
+        ? "Generación desactivada."
+        : "Generación activada.";
+    });
+  }
 
   async function saveGenerationDetails(
     item: Generacion,
@@ -110,6 +148,16 @@ export function HistorialView() {
                   header: "Acciones",
                   render: (row) => (
                     <span className="table-actions">
+                      <Tooltip content={row.estado === "ACTIVO" ? "Desactivar generación" : "Activar generación"}>
+                        <span>
+                          <StatusSwitch
+                            on={row.estado === "ACTIVO"}
+                            onToggle={() => requestGenerationStatusChange(row)}
+                            labelWhenOn="Desactivar generación"
+                            labelWhenOff="Activar generación"
+                          />
+                        </span>
+                      </Tooltip>
                       <IconActionButton
                         label="Editar datos de la citación"
                         tone="default"
@@ -164,6 +212,13 @@ export function HistorialView() {
           onClose={() => setPreviewId(null)}
         />
       ) : null}
+
+      <ConfirmDialog
+        request={statusConfirmation?.request ?? null}
+        pending={action.pending}
+        onConfirm={confirmGenerationStatusChange}
+        onCancel={() => setStatusConfirmation(null)}
+      />
 
       <GeneracionEditDialog
         item={editingItem}

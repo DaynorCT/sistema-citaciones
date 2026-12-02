@@ -295,6 +295,12 @@ export function createCitacionesApiClient(
         body: input,
       }).then((p) => p.item),
 
+    updateGeneracionStatus: (id: string, estado: Generacion["estado"]) =>
+      request<{ item: Generacion }>(`/generaciones/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        body: { estado },
+      }).then((p) => p.item),
+
     updateGeneracionDetails: (
       id: string,
       datosGenerales: Partial<NonNullable<Generacion["datosGenerales"]>>,

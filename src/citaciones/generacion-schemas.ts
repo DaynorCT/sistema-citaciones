@@ -25,6 +25,10 @@ export const destinatarioGeneracionSchema = z.object({
   materia: z.string().trim().max(120).optional(),
 });
 
+export const actualizarEstadoGeneracionSchema = z
+  .object({ estado: z.enum(["ACTIVO", "INACTIVO"]) })
+  .strict();
+
 export const actualizarDatosGeneralesGeneracionSchema = z
   .object({
     fechaEmision: fechaSchema.optional(),
