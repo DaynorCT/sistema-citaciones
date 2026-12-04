@@ -11,6 +11,7 @@ import {
 } from "@/lib/admin-api";
 
 import type { ConfigKey } from "@/citaciones/configuracion-schemas";
+import type { DestinatarioGeneracion } from "@/citaciones/generacion-schemas";
 
 export const CITACIONES_API_PREFIX = "/api/v1/citaciones";
 
@@ -131,11 +132,7 @@ export interface CrearGeneracionInput {
     temaOtros?: boolean;
     textoOtros?: string;
   };
-  destinatarios: {
-    nombre: string;
-    referencia: string;
-    materia?: string;
-  }[];
+  destinatarios: DestinatarioGeneracion[];
 }
 
 export interface ActualizarPlantillaInput {

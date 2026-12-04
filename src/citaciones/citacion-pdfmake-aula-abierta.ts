@@ -127,10 +127,9 @@ function tituloArea(context: PlantillaRenderContext): string {
   const materia = str(context, "materia");
   const base = str(context, "citacion_titulo") || "CITACIÓN AULA ABIERTA";
   if (!materia) return base;
-  const area = materia.toUpperCase().startsWith("ÁREA")
-    ? materia.toUpperCase()
-    : `ÁREA ${materia.toUpperCase()}`;
-  return `${base} – ${area}`;
+  const texto = materia.toUpperCase();
+  if (hasFlag(context, "materias_multiples")) return `${base} – ÁREAS ${texto}`;
+  return `${base} – ${texto.startsWith("ÁREA") ? texto : `ÁREA ${texto}`}`;
 }
 
 function etiquetaTemaPdf(context: PlantillaRenderContext, key: string, defecto: string): string {

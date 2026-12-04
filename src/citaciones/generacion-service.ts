@@ -11,6 +11,7 @@ import {
 import type {
   ActualizarDatosGeneralesGeneracionInput,
   CrearGeneracionInput,
+  DestinatarioGeneracion,
 } from "./generacion-schemas";
 import { renderGeneracionPdfBuffer } from "./citacion-pdfmake";
 import { resolveFondoCitacionDataUri } from "./citacion-fondo";
@@ -158,11 +159,7 @@ export class GeneracionService {
     };
 
     return row.destinatarios.map((d) => {
-      const data = JSON.parse(d.datosJson) as {
-        nombre: string;
-        referencia: string;
-        materia?: string;
-      };
+      const data = JSON.parse(d.datosJson) as DestinatarioGeneracion;
       return { ...general, ...buildRenderContextDestinatario(data) };
     });
   }

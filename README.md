@@ -122,6 +122,14 @@ The private panel lives under `/admin` and uses the same-origin API described be
 
 The panel follows the shared SIDN visual tokens in `../app/design/system.md`. Its radius scale is the documented exception: the panel uses a denser and less rounded scale (6/8/10 px) than the mobile theme, with the same token names and no additional token. It uses real API data only; there are no mock records in production paths.
 
+## Importar estudiantes para citaciones
+
+En **Citación**, subí un archivo `.xlsx` con los encabezados **RUDE**, **Estudiante**, **Curso** y **Materia** en la primera fila de la primera hoja. Formateá la columna RUDE como texto antes de ingresar los códigos para conservar los ceros iniciales. Usá letras y dígitos, sin símbolos ni espacios internos.
+
+Dejá **Materia** en blanco para estudiantes que no querés citar. Para citar por más de una materia, usá una fila por materia con el mismo RUDE, estudiante y curso. El sistema reúne las materias distintas de ese RUDE en una sola citación; dos RUDE distintos no se mezclan aunque coincidan el nombre y el curso.
+
+Si una fila con materia tiene un RUDE faltante o inválido, no indica estudiante o curso, o el mismo RUDE tiene distinto estudiante o curso, se rechaza todo el archivo. Corregí las filas indicadas y volvé a subirlo. El RUDE se usa solo durante la importación: no se guarda, no aparece en la vista previa y no se imprime en el PDF.
+
 ## Admin API
 
 The admin API is rooted at `/api/v1/admin`. It authenticates with a revocable, server-side session carried in an HttpOnly cookie and authorizes every request with the permission matrix. Authorization is enforced in the API handlers, never only in the browser.

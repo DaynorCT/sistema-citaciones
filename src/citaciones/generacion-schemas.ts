@@ -19,11 +19,16 @@ export const datosGeneralesGeneracionSchema = z.object({
   textoOtros: z.string().trim().max(500).optional(),
 });
 
+const materiaSchema = z.string().trim().max(120);
+
 export const destinatarioGeneracionSchema = z.object({
   nombre: z.string().trim().min(1).max(200),
   referencia: z.string().trim().min(1).max(120),
-  materia: z.string().trim().max(120).optional(),
+  materia: materiaSchema.optional(),
+  materias: z.array(materiaSchema.min(1)).min(2).optional(),
 });
+
+export type DestinatarioGeneracion = z.infer<typeof destinatarioGeneracionSchema>;
 
 export const actualizarEstadoGeneracionSchema = z
   .object({ estado: z.enum(["ACTIVO", "INACTIVO"]) })

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { formatearMaterias } from "@/citaciones/generacion-context";
 import { pdfCamposDesdePlantilla } from "@/citaciones/plantilla-pdf-meta";
 
 import { DataTable } from "@/components/data-table";
@@ -80,7 +81,9 @@ export function NuevaCitacionView() {
 
   async function onExcelChange(file: File | null) {
     if (!file) return;
+    setFilas([]);
     setAdvertencias([]);
+    setFormError(null);
     setGeneracionId(null);
     await action.run(async () => {
       const resultado = await api.parseExcelEstudiantes(file);
@@ -274,7 +277,10 @@ export function NuevaCitacionView() {
             </span>
             <div>
               <h2 id="citacion-excel-title">Importar estudiantes</h2>
-              <p>Elegí un archivo Excel para cargar la lista de estudiantes.</p>
+              <p>
+                Subí un .xlsx con las columnas RUDE (como texto), Estudiante, Curso y Materia.
+                Dejá Materia en blanco para quienes no querés citar. Varias materias del mismo RUDE generan una sola citación.
+              </p>
             </div>
           </div>
           <label className="btn btn--secondary citacion-excel__button">
@@ -282,7 +288,7 @@ export function NuevaCitacionView() {
             <input
               className="citacion-excel__input"
               type="file"
-              accept=".xlsx,.xls"
+              accept=".xlsx"
               disabled={action.pending}
               onChange={(e) => onExcelChange(e.target.files?.[0] ?? null)}
             />
@@ -313,12 +319,12 @@ export function NuevaCitacionView() {
                 },
                 {
                   key: "materia",
-                  header: "Materia",
-                  render: (row) => row.materia ?? "—",
+                  header: "Materias",
+                  render: (row) => formatearMaterias(row) || "—",
                 },
               ]}
-              rows={filas}
-              rowKey={(row) => `${row.nombre}-${row.referencia}`}
+              rows={filas.map((fila, index) => ({ ...fila, claveVistaPrevia: String(index) }))}
+              rowKey={(row) => row.claveVistaPrevia}
             />
           </section>
         ) : null}

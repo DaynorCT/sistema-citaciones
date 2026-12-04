@@ -1,8 +1,16 @@
 import { CITACIONES_LOGO_SRC } from "@/lib/citaciones-branding";
 
 import type { ConfigKey } from "./configuracion-schemas";
-import type { DatosGeneralesGeneracion } from "./generacion-schemas";
+import type { DatosGeneralesGeneracion, DestinatarioGeneracion } from "./generacion-schemas";
 import type { PlantillaRenderContext } from "./plantilla-render";
+
+const listaMaterias = new Intl.ListFormat("es");
+
+export function formatearMaterias(fila: Pick<DestinatarioGeneracion, "materia" | "materias">): string {
+  return fila.materias?.length
+    ? listaMaterias.format(fila.materias)
+    : fila.materia?.trim() ?? "";
+}
 
 export function buildRenderContextGeneral(
   datos: DatosGeneralesGeneracion,
@@ -33,16 +41,19 @@ export function buildRenderContextGeneral(
 }
 
 export function buildRenderContextDestinatario(
-  fila: { nombre: string; referencia: string; materia?: string },
+  fila: DestinatarioGeneracion,
 ): PlantillaRenderContext {
-  const materia = fila.materia?.trim() ?? "";
+  const materia = formatearMaterias(fila);
+  const multiples = (fila.materias?.length ?? 0) > 1;
+  const asignatura = multiples ? "las asignaturas" : "la asignatura";
   const parrafoInvitacion = materia
-    ? `En el marco de la asignatura ${materia}, se cita a reunión de aula abierta.`
+    ? `En el marco de ${asignatura} ${materia}, se cita a reunión de aula abierta.`
     : "Se cita a reunión de aula abierta en el siguiente curso o grupo.";
   return {
     nombre: fila.nombre,
     referencia: fila.referencia,
     materia,
+    ...(multiples ? { materias_multiples: true } : {}),
     parrafo_invitacion: parrafoInvitacion,
   };
 }
